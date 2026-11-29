@@ -7,6 +7,7 @@ import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import Console from "./pages/Console.tsx";
 import Game from "./pages/Game.tsx";
+import Connect from "./pages/Connect.tsx";
 
 const queryClient = new QueryClient();
 
@@ -20,6 +21,8 @@ const App = () => (
           <Route path="/" element={<Index />} />
           {/* TURING — public daily game */}
           <Route path="/game" element={<Game />} />
+          {/* Agent introductions — link built by a visitor's AI agent */}
+          <Route path="/connect" element={<Connect />} />
           {/* Unlisted owner console — not linked from the public site */}
           <Route path="/console" element={<Console />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
