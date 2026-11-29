@@ -3,3 +3,4 @@
 - All decorative full-page and hero Canvas animation must subscribe to the shared `useRafTicker` clock and include DPR, visibility, resize, mobile-density, and reduced-motion safeguards, because the portfolio already runs several concurrent 2D and 3D visual systems.
 - Owner permissions must use the protected `public.user_roles` table and server-side `is_admin()` check; only service-role operations may assign roles, because a browser gate is not authorization.
 - Public visitors may read portfolio media and submit lead/subscriber backups, but cannot read private intake data or edit portfolio content; completed game records are written only through the scoring function.
+- NECTO copy, prompts, destinations and prefill support live only in `src/lib/necto/registry.ts` (bump `NECTO_VERSION` on prompt changes); `Necto.tsx` + `necto.css` stay self-contained with no AI calls or submissions, so the feature can be retuned or removed without touching the page.

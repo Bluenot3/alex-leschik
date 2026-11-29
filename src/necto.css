@@ -1,0 +1,191 @@
+/* ── NECTO — intelligent networking bar. Self-contained: remove this file and
+      <Necto /> to remove the feature. Theme via data-theme on the section. ── */
+.necto {
+  --n-surface: var(--card);
+  --n-base: var(--background);
+  --n-ink: var(--foreground);
+  --n-muted: var(--muted-foreground);
+  --n-line: var(--border);
+  --n-signal: var(--forward-signal);
+  --n-warn: var(--forward-active);
+  --n-tile: var(--background);
+  position: relative; z-index: 2; padding: 12px var(--ui-inset) 44px;
+}
+.necto[data-theme="light"] {
+  --n-surface: 0 0% 100%; --n-base: 0 0% 98%; --n-ink: 215 25% 12%; --n-muted: 215 12% 42%;
+  --n-line: 215 16% 86%; --n-tile: 0 0% 100%;
+}
+.necto[data-theme="dark"] {
+  --n-surface: 216 24% 11%; --n-base: 216 28% 7%; --n-ink: 210 20% 96%; --n-muted: 214 12% 66%;
+  --n-line: 215 16% 24%; --n-tile: 216 22% 15%;
+}
+
+.necto__bar {
+  position: relative; max-width: 1180px; margin: 0 auto; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr); column-gap: 44px; row-gap: 18px;
+  align-items: center; padding: 26px 30px 16px;
+  border: 1px solid hsl(var(--n-line)); border-radius: 20px;
+  background:
+    radial-gradient(90% 140% at 100% 0%, hsl(var(--n-signal) / 0.06), transparent 60%),
+    linear-gradient(180deg, hsl(var(--n-surface) / 0.86), hsl(var(--n-base) / 0.9));
+  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.6), 0 28px 60px -42px hsl(var(--n-ink) / 0.5), 0 1px 2px hsl(var(--n-ink) / 0.04);
+  color: hsl(var(--n-ink));
+}
+.necto[data-theme="dark"] .necto__bar { box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.07), 0 28px 60px -42px hsl(0 0% 0% / 0.8); }
+
+/* metallic hairline with a slow travelling glint */
+.necto__glint {
+  position: absolute; inset: 0 0 auto 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, hsl(var(--n-ink) / 0.22) 20%, hsl(var(--n-ink) / 0.22) 80%, transparent);
+}
+.necto__glint::after {
+  content: ""; position: absolute; top: 0; left: 0; width: 18%; height: 1px;
+  background: linear-gradient(90deg, transparent, hsl(var(--n-signal)), transparent);
+  animation: necto-glint 7s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+}
+@keyframes necto-glint { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(680%); } }
+
+.necto__brand { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; }
+.necto__wordmark {
+  font-family: var(--font-display); font-size: 30px; line-height: 1; letter-spacing: 0.2em;
+  background: linear-gradient(180deg, hsl(var(--n-ink)) 0%, hsl(var(--n-ink) / 0.5) 48%, hsl(var(--n-ink) / 0.92) 54%, hsl(var(--n-ink) / 0.62) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.necto__etymology {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; color: hsl(var(--n-muted));
+}
+.necto__headline {
+  margin: 0; font-family: Inter, sans-serif; font-size: clamp(22px, 2.3vw, 29px); font-weight: 600;
+  line-height: 1.12; letter-spacing: -0.025em; color: hsl(var(--n-ink));
+}
+.necto__description { margin: 10px 0 0; max-width: 40ch; font-size: 13.5px; line-height: 1.6; color: hsl(var(--n-muted)); }
+
+.necto__dock { min-width: 0; }
+.necto__instruction {
+  margin: 0 0 12px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em;
+  text-transform: uppercase; color: hsl(var(--n-muted));
+}
+.necto__marks { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.necto__mark {
+  position: relative; display: grid; justify-items: center; gap: 8px; width: 100%; padding: 0 0 10px;
+  background: none; border: 0; cursor: pointer; color: hsl(var(--n-ink)); -webkit-tap-highlight-color: transparent;
+}
+.necto__tile {
+  display: grid; place-items: center; width: 52px; height: 52px; border-radius: 15px;
+  border: 1px solid hsl(var(--n-line)); background: hsl(var(--n-tile));
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.5), 0 6px 14px -10px hsl(var(--n-ink) / 0.5);
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.28s, box-shadow 0.28s;
+}
+.necto[data-theme="dark"] .necto__tile { box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.06); }
+.necto__tile svg { width: 23px; height: 23px; }
+.necto__zen { width: 100%; height: 100%; border-radius: 14px; object-fit: cover; }
+.necto__mark[data-provider="arsenal"] .necto__tile { background: #000; border-color: hsl(var(--n-ink) / 0.85); overflow: hidden; }
+.necto__mark[data-provider="universal"] .necto__tile { border-style: dashed; background: transparent; box-shadow: none; }
+.necto__name {
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.06em; white-space: nowrap;
+  color: hsl(var(--n-muted)); transition: color 0.25s;
+}
+/* connector from each mark down to the shared rail */
+.necto__mark::after {
+  content: ""; position: absolute; left: 50%; bottom: -5px; width: 1px; height: 10px;
+  background: hsl(var(--n-line)); transition: background 0.25s, box-shadow 0.25s;
+}
+.necto__mark:hover .necto__tile, .necto__mark:focus-visible .necto__tile {
+  transform: translateY(-3px); border-color: hsl(var(--n-signal) / 0.7);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.5), 0 14px 22px -14px hsl(var(--n-signal) / 0.9);
+}
+.necto__mark:hover .necto__name, .necto__mark:focus-visible .necto__name, .necto__mark[data-active] .necto__name { color: hsl(var(--n-ink)); }
+.necto__mark:hover::after, .necto__mark:focus-visible::after, .necto__mark[data-active]::after {
+  background: hsl(var(--n-signal)); box-shadow: 0 0 8px hsl(var(--n-signal) / 0.8);
+}
+.necto__mark[data-active] .necto__tile { border-color: hsl(var(--n-signal)); }
+.necto__mark:active .necto__tile { transform: translateY(-1px) scale(0.97); }
+.necto__mark:focus-visible { outline: none; }
+.necto__mark:focus-visible .necto__tile { outline: 2px solid hsl(var(--n-signal)); outline-offset: 3px; }
+
+.necto__rail { position: relative; display: block; height: 1px; margin-top: 5px; background: hsl(var(--n-line)); overflow: hidden; }
+.necto__rail i {
+  position: absolute; inset: 0 auto 0 0; width: 22%;
+  background: linear-gradient(90deg, transparent, hsl(var(--n-signal)), transparent);
+  animation: necto-rail 4.2s linear infinite;
+}
+@keyframes necto-rail { from { transform: translateX(-110%); } to { transform: translateX(560%); } }
+
+.necto__status {
+  display: flex; align-items: center; gap: 6px; min-height: 34px; margin: 10px 0 0;
+  font-size: 12px; line-height: 1.4; color: hsl(var(--n-muted));
+}
+.necto__status svg { flex: none; }
+.necto__status[data-state="ok"] { color: hsl(var(--n-signal)); }
+.necto__status[data-state="failed"] { color: hsl(var(--n-warn)); }
+.necto[data-theme="auto"] .necto__status[data-state="ok"], .necto[data-theme="light"] .necto__status[data-state="ok"] { color: hsl(194 88% 30%); }
+.necto[data-theme="auto"] .necto__status[data-state="failed"], .necto[data-theme="light"] .necto__status[data-state="failed"] { color: hsl(18 80% 38%); }
+
+.necto__foot {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding-top: 12px; border-top: 1px solid hsl(var(--n-line) / 0.7);
+}
+.necto__review-toggle {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0; background: none; border: 0; cursor: pointer;
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: hsl(var(--n-ink) / 0.75);
+  transition: color 0.2s;
+}
+.necto__review-toggle:hover { color: hsl(var(--n-ink)); }
+.necto__review-toggle svg { transition: transform 0.25s; }
+.necto__review-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.necto__attribution { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: hsl(var(--n-muted)); }
+
+.necto__review { grid-column: 1 / -1; min-width: 0; padding-bottom: 12px; animation: necto-open 0.3s ease-out; }
+@keyframes necto-open { from { opacity: 0; transform: translateY(-6px); } }
+.necto__tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.necto__tab {
+  min-height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid hsl(var(--n-line)); background: transparent; cursor: pointer;
+  font-size: 12px; color: hsl(var(--n-muted)); transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.necto__tab:hover { color: hsl(var(--n-ink)); border-color: hsl(var(--n-ink) / 0.4); }
+.necto__tab[aria-pressed="true"] { background: hsl(var(--n-ink)); border-color: hsl(var(--n-ink)); color: hsl(var(--n-base)); }
+.necto__prompt {
+  margin: 0; max-height: 240px; overflow: auto; padding: 16px 18px; border-radius: 12px;
+  border: 1px solid hsl(var(--n-line)); background: hsl(var(--n-base) / 0.7);
+  font-family: var(--font-mono); font-size: 11.5px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere;
+  color: hsl(var(--n-ink) / 0.86); user-select: text; -webkit-user-select: text;
+}
+.necto__review-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.necto__review-note { margin-right: auto; font-size: 12px; color: hsl(var(--n-muted)); }
+.necto__btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 10px; cursor: pointer;
+  border: 1px solid hsl(var(--n-line)); background: hsl(var(--n-tile)); color: hsl(var(--n-ink));
+  font-size: 12.5px; font-weight: 500; transition: transform 0.2s, border-color 0.2s, background 0.2s;
+}
+.necto__btn:hover { transform: translateY(-1px); border-color: hsl(var(--n-ink) / 0.45); }
+.necto__btn--primary { background: hsl(var(--n-ink)); border-color: hsl(var(--n-ink)); color: hsl(var(--n-base)); }
+.necto__tab:focus-visible, .necto__btn:focus-visible, .necto__review-toggle:focus-visible, .necto__prompt:focus-visible {
+  outline: 2px solid hsl(var(--n-signal)); outline-offset: 2px;
+}
+
+@media (max-width: 1000px) {
+  .necto__bar { grid-template-columns: 1fr; padding: 24px 22px 14px; }
+  .necto__description { max-width: 52ch; }
+}
+@media (max-width: 600px) {
+  .necto { padding: 8px 14px 32px; }
+  .necto__bar { padding: 20px 16px 12px; border-radius: 18px; row-gap: 16px; }
+  .necto__brand { flex-wrap: wrap; gap: 4px 10px; }
+  .necto__wordmark { font-size: 26px; }
+  .necto__marks { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 6px; }
+  .necto__mark { padding-bottom: 0; }
+  .necto__mark::after, .necto__rail { display: none; }
+  .necto__foot { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .necto__review-toggle { min-height: 44px; }
+  .necto__prompt { max-height: 200px; padding: 12px; font-size: 11px; }
+  .necto__review-note { flex-basis: 100%; }
+  .necto__btn { min-height: 44px; flex: 1; justify-content: center; }
+  .necto__tab { min-height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .necto__glint::after, .necto__rail i, .necto__review { animation: none; }
+  .necto__rail i { width: 100%; opacity: 0.4; }
+  .necto__tile, .necto__btn { transition: none; }
+  .necto__mark:hover .necto__tile, .necto__mark:focus-visible .necto__tile, .necto__btn:hover { transform: none; }
+}

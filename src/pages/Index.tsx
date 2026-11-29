@@ -20,7 +20,7 @@ import LiveMetricsTicker from "@/components/LiveMetricsTicker";
 import ScrollProgress from "@/components/ScrollProgress";
 import ModelSignatures from "@/components/ModelSignatures";
 import ForwardPass from "@/components/ForwardPass";
-import AgentHandshake from "@/components/AgentHandshake";
+import Necto from "@/components/Necto";
 import { setFieldState } from "@/foil/fieldStore";
 import SafeVisual from "@/components/SafeVisual";
 import ScrollSection, {
@@ -173,7 +173,7 @@ const PageBody = memo(function PageBody({ editMode, scrollToSection, onContact }
         </aside>
       </section>
 
-      <AgentHandshake />
+      <Necto />
 
       <CrypticDivider lines={4} label="// ordo ab chao" />
 
