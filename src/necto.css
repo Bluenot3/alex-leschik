@@ -67,21 +67,35 @@
   text-transform: uppercase; color: hsl(var(--n-muted));
 }
 .necto__marks { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.necto__mark {
-  position: relative; display: grid; justify-items: center; gap: 8px; width: 100%; padding: 0 0 10px;
+.necto .necto__mark {
+  position: relative; display: grid; justify-items: center; gap: 8px; width: 100%; height: auto; padding: 0 0 10px;
   background: none; border: 0; cursor: pointer; color: hsl(var(--n-ink)); -webkit-tap-highlight-color: transparent;
 }
+.necto__mark:hover { background: none; color: hsl(var(--n-ink)); }
 .necto__tile {
-  display: grid; place-items: center; width: 52px; height: 52px; border-radius: 15px;
-  border: 1px solid hsl(var(--n-line)); background: hsl(var(--n-tile));
-  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.5), 0 6px 14px -10px hsl(var(--n-ink) / 0.5);
+  position: relative; display: grid; place-items: center; width: 54px; height: 58px; border-radius: 8px;
+  isolation: isolate; overflow: hidden;
+  border: 1px solid hsl(var(--n-ink) / 0.32);
+  background: linear-gradient(145deg, hsl(var(--n-tile)), hsl(var(--n-ink) / 0.09) 48%, hsl(var(--n-tile)));
+  box-shadow: inset 0 1px 0 hsl(var(--n-base)), inset 0 -2px 0 hsl(var(--n-ink) / 0.09), 0 8px 12px -9px hsl(var(--n-ink) / 0.5);
   transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.28s, box-shadow 0.28s;
 }
-.necto[data-theme="dark"] .necto__tile { box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.06); }
-.necto__tile svg { width: 23px; height: 23px; }
-.necto__zen { width: 100%; height: 100%; border-radius: 14px; object-fit: cover; }
-.necto__mark[data-provider="arsenal"] .necto__tile { background: #000; border-color: hsl(var(--n-ink) / 0.85); overflow: hidden; }
-.necto__mark[data-provider="universal"] .necto__tile { border-style: dashed; background: transparent; box-shadow: none; }
+.necto__facet {
+  position: absolute; inset: 4px; border: 1px solid hsl(var(--n-ink) / 0.1); border-radius: 4px; pointer-events: none;
+  background: linear-gradient(135deg, hsl(var(--n-base) / 0.7), transparent 45%, hsl(var(--n-ink) / 0.04));
+}
+.necto__facet::after {
+  content: ""; position: absolute; inset: -30% -80%;
+  background: linear-gradient(110deg, transparent 40%, hsl(var(--n-base) / 0.85) 50%, transparent 60%);
+  transform: translateX(-65%); transition: transform 0.65s ease; pointer-events: none;
+}
+.necto__emblem { position: relative; display: grid; place-items: center; width: 30px; height: 30px; }
+.necto .necto__emblem svg { width: 26px; height: 26px; filter: drop-shadow(0 1px 0 hsl(var(--n-base) / 0.6)); }
+.necto__zen { width: 30px; height: 30px; border-radius: 4px; object-fit: cover; }
+.necto__handoff { position: absolute; right: 5px; bottom: 5px; display: grid; place-items: center; color: hsl(var(--n-muted)); }
+.necto .necto__handoff svg { width: 9px; height: 9px; }
+.necto__mark[data-provider="arsenal"] .necto__tile { border-color: hsl(var(--n-ink) / 0.55); }
+.necto__mark[data-provider="universal"] .necto__facet { border-style: dashed; }
 .necto__name {
   font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.06em; white-space: nowrap;
   color: hsl(var(--n-muted)); transition: color 0.25s;
@@ -92,9 +106,11 @@
   background: hsl(var(--n-line)); transition: background 0.25s, box-shadow 0.25s;
 }
 .necto__mark:hover .necto__tile, .necto__mark:focus-visible .necto__tile {
-  transform: translateY(-3px); border-color: hsl(var(--n-signal) / 0.7);
-  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.5), 0 14px 22px -14px hsl(var(--n-signal) / 0.9);
+  transform: translateY(-4px); border-color: hsl(var(--n-signal) / 0.7);
+  box-shadow: inset 0 1px 0 hsl(var(--n-base)), 0 12px 20px -12px hsl(var(--n-signal) / 0.65);
 }
+.necto__mark:hover .necto__facet::after, .necto__mark:focus-visible .necto__facet::after { transform: translateX(65%); }
+.necto__mark:hover .necto__handoff, .necto__mark[data-active] .necto__handoff { color: hsl(var(--n-signal)); }
 .necto__mark:hover .necto__name, .necto__mark:focus-visible .necto__name, .necto__mark[data-active] .necto__name { color: hsl(var(--n-ink)); }
 .necto__mark:hover::after, .necto__mark:focus-visible::after, .necto__mark[data-active]::after {
   background: hsl(var(--n-signal)); box-shadow: 0 0 8px hsl(var(--n-signal) / 0.8);
@@ -127,11 +143,11 @@
   padding-top: 12px; border-top: 1px solid hsl(var(--n-line) / 0.7);
 }
 .necto__review-toggle {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0; background: none; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; height: auto; min-height: 32px; padding: 0; background: none; border: 0; cursor: pointer;
   font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: hsl(var(--n-ink) / 0.75);
   transition: color 0.2s;
 }
-.necto__review-toggle:hover { color: hsl(var(--n-ink)); }
+.necto__review-toggle:hover { background: none; color: hsl(var(--n-ink)); }
 .necto__review-toggle svg { transition: transform 0.25s; }
 .necto__review-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .necto__attribution { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: hsl(var(--n-muted)); }
@@ -140,7 +156,7 @@
 @keyframes necto-open { from { opacity: 0; transform: translateY(-6px); } }
 .necto__tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .necto__tab {
-  min-height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid hsl(var(--n-line)); background: transparent; cursor: pointer;
+  height: auto; min-height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid hsl(var(--n-line)); background: transparent; cursor: pointer;
   font-size: 12px; color: hsl(var(--n-muted)); transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
 .necto__tab:hover { color: hsl(var(--n-ink)); border-color: hsl(var(--n-ink) / 0.4); }
@@ -186,6 +202,7 @@
 @media (prefers-reduced-motion: reduce) {
   .necto__glint::after, .necto__rail i, .necto__review { animation: none; }
   .necto__rail i { width: 100%; opacity: 0.4; }
-  .necto__tile, .necto__btn { transition: none; }
+  .necto__tile, .necto__btn, .necto__facet::after { transition: none; }
+  .necto__facet::after { display: none; }
   .necto__mark:hover .necto__tile, .necto__mark:focus-visible .necto__tile, .necto__btn:hover { transform: none; }
 }

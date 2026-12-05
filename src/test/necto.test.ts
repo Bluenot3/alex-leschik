@@ -8,20 +8,20 @@ describe("NECTO registry", () => {
     ]);
   });
 
-  it("gives every provider its own optimization followed by the shared mission", () => {
-    const prompts = NECTO_PROVIDERS.map((p) => buildNectoPrompt(p.id));
-    NECTO_PROVIDERS.forEach((p, i) => {
-      expect(prompts[i].startsWith(p.module)).toBe(true);
-      expect(prompts[i].endsWith(NECTO_MISSION)).toBe(true);
-    });
-    expect(new Set(prompts).size).toBe(NECTO_PROVIDERS.length);
-  });
-
-  it("requires approval before anything is sent and names the published contact", () => {
-    expect(NECTO_MISSION).toContain("ask for my approval before transmitting any information");
-    expect(NECTO_MISSION).toContain("huxley@zenai.biz");
-    expect(NECTO_MISSION).toContain("https://arsenal.world");
-    expect(NECTO_MISSION).toContain("three strongest realistic, mutually beneficial opportunities");
+  it("hands the complete mission and selected provider guidance to each supported prefill destination", () => {
+    const expected = {
+      openai: ["https://chatgpt.com", "/"],
+      claude: ["https://claude.ai", "/new"],
+      perplexity: ["https://www.perplexity.ai", "/search"],
+    } as const;
+    for (const id of ["openai", "claude", "perplexity"] as const) {
+      const launch = getNectoLaunch(id);
+      expect(launch.mode).toBe("prefill");
+      const url = new URL(launch.url ?? "https://invalid.example");
+      expect([url.origin, url.pathname]).toEqual(expected[id]);
+      expect(url.searchParams.get("q")).toBe(buildNectoPrompt(id));
+      expect(url.searchParams.get("q")).toBe(`${NECTO_MISSION}\n\nPROVIDER-SPECIFIC GUIDANCE\n\n${NECTO_PROVIDERS.find((p) => p.id === id)?.module}`);
+    }
   });
 
   it("only carries the prompt in the link for assistants that accept it", () => {

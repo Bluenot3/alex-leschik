@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Check, ChevronDown, Copy } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import zenMark from "@/assets/zz-logo.png";
 import { NECTO_MARKS } from "@/lib/necto/marks";
 import {
@@ -164,7 +165,7 @@ export default function Necto({ theme = "auto", className = "" }: NectoProps) {
           <ul className="necto__marks" aria-labelledby="necto-instruction">
             {NECTO_PROVIDERS.map((p) => (
               <li key={p.id}>
-                <button
+                <Button variant="ghost"
                   type="button"
                   className="necto__mark"
                   data-provider={p.id}
@@ -173,9 +174,15 @@ export default function Necto({ theme = "auto", className = "" }: NectoProps) {
                   title={p.id === "universal" ? "Copy for any AI" : `${p.label} · ${p.maker}`}
                   onClick={() => launch(p)}
                 >
-                  <span className="necto__tile"><Mark id={p.id} /></span>
+                  <span className="necto__tile">
+                    <span className="necto__facet" aria-hidden="true" />
+                    <span className="necto__emblem"><Mark id={p.id} /></span>
+                    <span className="necto__handoff" aria-hidden="true">
+                      {p.id === "universal" ? <Copy size={9} /> : <ArrowUpRight size={9} />}
+                    </span>
+                  </span>
                   <span className="necto__name">{p.label}</span>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -187,7 +194,7 @@ export default function Necto({ theme = "auto", className = "" }: NectoProps) {
         </div>
 
         <div className="necto__foot">
-          <button
+          <Button variant="ghost"
             type="button"
             className="necto__review-toggle"
             aria-expanded={reviewOpen}
@@ -196,7 +203,7 @@ export default function Necto({ theme = "auto", className = "" }: NectoProps) {
           >
             Review the prompt
             <ChevronDown size={13} aria-hidden="true" />
-          </button>
+          </Button>
           <span className="necto__attribution">{NECTO_COPY.attribution}</span>
         </div>
 
@@ -204,7 +211,7 @@ export default function Necto({ theme = "auto", className = "" }: NectoProps) {
           <div className="necto__review" id="necto-review">
             <div className="necto__tabs" role="group" aria-label="Choose which prompt to review">
               {NECTO_PROVIDERS.map((p) => (
-                <button
+                <Button variant="ghost"
                   key={p.id}
                   type="button"
                   className="necto__tab"
@@ -212,7 +219,7 @@ export default function Necto({ theme = "auto", className = "" }: NectoProps) {
                   onClick={() => setReviewId(p.id)}
                 >
                   {p.label}
-                </button>
+                </Button>
               ))}
             </div>
             <pre
@@ -229,13 +236,13 @@ export default function Necto({ theme = "auto", className = "" }: NectoProps) {
                     ? "Copies to your clipboard for any assistant."
                     : `${reviewProvider.label} opens with this prompt copied, ready to paste.`}
               </span>
-              <button type="button" className="necto__btn" onClick={copyReviewed}>
+              <Button variant="ghost" type="button" className="necto__btn" onClick={copyReviewed}>
                 <Copy size={13} aria-hidden="true" /> Copy
-              </button>
+              </Button>
               {reviewProvider.id !== "universal" && (
-                <button type="button" className="necto__btn necto__btn--primary" onClick={() => launch(reviewProvider)}>
+                <Button variant="ghost" type="button" className="necto__btn necto__btn--primary" onClick={() => launch(reviewProvider)}>
                   Open {reviewProvider.label} <ArrowUpRight size={13} aria-hidden="true" />
-                </button>
+                </Button>
               )}
             </div>
           </div>
