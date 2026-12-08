@@ -1,0 +1,308 @@
+/* ═══════════════════════════════════════════════════════════════
+   50 UNDER 50 — inductee hologram (InducteeHologram.tsx)
+
+   The wrapper is positioned but makes no stacking context: the plate's
+   stage paints at z 1, just under the page body, and the seal at z 3, above
+   the fixed particle name (z 2), so the seal stays clickable while the name
+   hands over to the headline. Geometry comes from the component as
+   --ind-* custom properties measured off the hero.
+   ═══════════════════════════════════════════════════════════════ */
+
+.inductee {
+  position: absolute;
+  left: var(--ind-x, 0px);
+  top: var(--ind-y, 0px);
+  width: var(--ind-w, 0px);
+  height: var(--ind-h, 0px);
+  pointer-events: none;
+}
+.inductee:not([data-ready]) {
+  display: none;
+}
+
+/* ── Plate ─────────────────────────────────────────────── */
+
+.inductee__stage {
+  position: absolute;
+  inset: calc(var(--ind-bleed, 0px) * -1);
+  z-index: 1;
+  pointer-events: none;
+}
+.inductee__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.inductee[data-mode="still"] .inductee__canvas {
+  animation: inductee-fade 0.7s ease both;
+}
+
+/* No canvas at all: the plate as type, in the same foil inks. */
+.inductee__text {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--ind-seal) + var(--ind-gap));
+  top: 0;
+  width: var(--ind-type-w);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  line-height: 0.74;
+  background: linear-gradient(
+    100deg,
+    hsl(208 70% 26%) 0%,
+    hsl(191 80% 30%) 22%,
+    hsl(247 52% 40%) 48%,
+    hsl(322 50% 38%) 70%,
+    hsl(208 70% 26%) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  pointer-events: none;
+}
+.inductee__text-title {
+  font-size: var(--ind-title);
+  white-space: nowrap;
+  padding-top: calc(var(--ind-title) * 0.03);
+}
+.inductee__text-role {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--ind-role);
+  border-top: 1px solid hsl(208 60% 30% / 0.45);
+  padding-top: calc(var(--ind-title) * 0.12);
+}
+
+/* ── Seal (the link) ───────────────────────────────────── */
+
+.inductee__seal {
+  --mark: hsl(40 18% 8% / 0.86);
+  position: absolute;
+  left: 0;
+  top: var(--ind-seal-y, 0px);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: var(--ind-seal, 56px);
+  height: var(--ind-seal, 56px);
+  border-radius: 50%;
+  isolation: isolate;
+  color: var(--mark);
+  text-decoration: none;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow:
+    inset 0 0 0 1px hsl(0 0% 100% / 0.78),
+    inset 0 0 0 calc(var(--ind-seal, 56px) * 0.07) hsl(0 0% 100% / 0.2),
+    0 10px 22px -10px hsl(225 40% 10% / 0.55),
+    0 0 0 0 hsl(var(--forward-signal) / 0);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.45s ease,
+    opacity 0.5s ease,
+    visibility 0s linear 0.5s;
+}
+.inductee[data-phase="projecting"] .inductee__seal,
+.inductee[data-phase="live"] .inductee__seal {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.45s ease,
+    opacity 0.5s ease,
+    visibility 0s;
+}
+.inductee[data-phase="projecting"] .inductee__seal {
+  animation: inductee-ignite 0.95s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Iridescent foil, turned by the hologram's own clock and tilt. */
+.inductee__foil {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: 50%;
+  background: conic-gradient(
+    hsl(330 85% 80%),
+    hsl(45 95% 76%),
+    hsl(150 80% 74%),
+    hsl(195 95% 76%),
+    hsl(265 85% 82%),
+    hsl(330 85% 80%)
+  );
+  transform: rotate(var(--ind-turn, 24deg));
+  will-change: transform;
+}
+/* Micro-grooves and a domed highlight over the foil. */
+.inductee__seal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 24%, hsl(0 0% 100% / 0.6), hsl(0 0% 100% / 0) 44%),
+    radial-gradient(circle at 50% 50%, hsl(0 0% 100% / 0) 58%, hsl(225 40% 10% / 0.12) 100%),
+    repeating-radial-gradient(circle at 50% 50%, hsl(0 0% 100% / 0.38) 0 0.6px, transparent 0.6px 2.4px);
+}
+
+.inductee__micro {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.inductee__micro text {
+  font-family: var(--font-mono);
+  font-size: 7.4px;
+  font-weight: 400;
+  fill: hsl(40 18% 8% / 0.66);
+}
+.inductee__micro circle {
+  fill: none;
+  stroke: hsl(40 18% 8% / 0.32);
+  stroke-width: 0.7;
+}
+
+.inductee__numeral {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: calc(var(--ind-seal, 56px) * 0.4);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--mark);
+  text-shadow: 0 1px 0 hsl(0 0% 100% / 0.5);
+  transform: translateY(5%);
+}
+
+/* A slow beacon marks the seal as the live part of the plate. */
+.inductee__ping {
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 1px solid hsl(var(--forward-signal) / 0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+.inductee[data-phase="live"] .inductee__ping {
+  animation: inductee-ping 5.2s 1.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+.inductee__seal[data-calling] .inductee__ping {
+  animation: inductee-call 0.9s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+
+.inductee__label {
+  position: absolute;
+  left: calc(100% + var(--ind-gap, 16px));
+  top: calc(var(--ind-h, 0px) - var(--ind-seal-y, 0px) + 9px);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: hsl(var(--forward-ink) / 0.8);
+  opacity: 0;
+  transform: translateY(-3px);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+  pointer-events: none;
+}
+.inductee__label b {
+  font-weight: 400;
+  color: hsl(var(--forward-signal));
+}
+.inductee__label i {
+  font-style: normal;
+  letter-spacing: 0.08em;
+  color: hsl(var(--forward-ink) / 0.5);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .inductee__seal:hover {
+    transform: scale(1.07);
+    box-shadow:
+      inset 0 0 0 1px hsl(0 0% 100% / 0.9),
+      inset 0 0 0 calc(var(--ind-seal, 56px) * 0.07) hsl(0 0% 100% / 0.26),
+      0 12px 26px -10px hsl(225 40% 10% / 0.6),
+      0 0 0 5px hsl(var(--forward-signal) / 0.1);
+  }
+  .inductee__seal:hover .inductee__label {
+    opacity: 1;
+    transform: none;
+  }
+}
+.inductee__seal:focus-visible {
+  outline: 2px solid hsl(var(--forward-signal));
+  outline-offset: 3px;
+}
+.inductee__seal:focus-visible .inductee__label {
+  opacity: 1;
+  transform: none;
+}
+.inductee__seal:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 600px) {
+  .inductee__label {
+    display: none;
+  }
+}
+
+@keyframes inductee-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes inductee-ignite {
+  0% { opacity: 0; transform: scale(0.55); filter: brightness(1.7) saturate(1.4); }
+  55% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); filter: none; }
+}
+@keyframes inductee-ping {
+  0% { opacity: 0; transform: scale(1); }
+  5% { opacity: 0.75; }
+  34% { opacity: 0; transform: scale(1.6); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+@keyframes inductee-call {
+  0% { opacity: 0.95; transform: scale(1); border-width: 2px; }
+  100% { opacity: 0; transform: scale(2.1); border-width: 1px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inductee__seal,
+  .inductee__label {
+    transition: none;
+  }
+  .inductee[data-phase] .inductee__seal,
+  .inductee[data-mode] .inductee__canvas {
+    animation: none;
+  }
+  .inductee__ping {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .inductee__stage {
+    display: none;
+  }
+  .inductee__seal {
+    border: 1px solid LinkText;
+  }
+}
+
+@media print {
+  .inductee {
+    display: none;
+  }
+}

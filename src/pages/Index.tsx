@@ -67,6 +67,10 @@ const ImageTheater = lazy(loadImageTheater);
 const ArsenalShowcase = lazy(loadArsenalShowcase);
 const ZenGenGallery = lazy(loadZenGenGallery);
 const TreasuryField = lazy(loadTreasuryField);
+/* 50 Under 50 hologram: its own small chunk; if it can't load, the hero is untouched. */
+const InducteeHologram = lazy(() =>
+  import("@/components/InducteeHologram").catch(() => ({ default: () => null })),
+);
 
 /* Ordered roughly by scroll position — prefetched during idle time after
    first paint so scrolling never hits a chunk-loading gap. The three.js
@@ -593,6 +597,11 @@ export default function Index() {
 
       {contactOpen && <ContactModal onClose={() => setContactOpen(false)} />}
       <HoloNav onNavigate={scrollToSection} />
+
+      {/* 50 Under 50 — holographic plate in the hero's open band; its seal links to the honor */}
+      <Suspense fallback={null}>
+        <InducteeHologram />
+      </Suspense>
 
       <PageBody editMode={editMode} scrollToSection={scrollToSection} onContact={openContact} />
 
