@@ -2,10 +2,15 @@
    50 UNDER 50 — inductee hologram (InducteeHologram.tsx)
 
    The wrapper is positioned but makes no stacking context: the plate's
-   stage paints at z 1, just under the page body, and the seal at z 3, above
-   the fixed particle name (z 2), so the seal stays clickable while the name
-   hands over to the headline. Geometry comes from the component as
-   --ind-* custom properties measured off the hero.
+   stage, its HUD frame and its credential reel paint at z 1, just under the
+   page body, and the seal at z 3, above the fixed particle name (z 2), so
+   the seal stays clickable while the name hands over to the headline.
+   Geometry comes from the component as --ind-* custom properties measured
+   off the hero; --ind-form (0–1) follows the projection as it forms and as
+   scrolling draws it back into the seal.
+
+   Palette: the site's navy ink and signal cyan, with platinum for the seal's
+   metal. No rainbow.
    ═══════════════════════════════════════════════════════════════ */
 
 .inductee {
@@ -37,14 +42,14 @@
   animation: inductee-fade 0.7s ease both;
 }
 
-/* No canvas at all: the plate as type, in the same foil inks. */
+/* No canvas at all: the plate as type, in the hologram's inks. */
 .inductee__text {
   position: absolute;
   z-index: 1;
   left: calc(var(--ind-seal) + var(--ind-gap));
   top: 0;
   width: var(--ind-type-w);
-  height: 100%;
+  height: var(--ind-block);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -52,11 +57,11 @@
   line-height: 0.74;
   background: linear-gradient(
     100deg,
-    hsl(208 70% 26%) 0%,
-    hsl(191 80% 30%) 22%,
-    hsl(247 52% 40%) 48%,
-    hsl(322 50% 38%) 70%,
-    hsl(208 70% 26%) 100%
+    hsl(216 62% 26%) 0%,
+    hsl(204 78% 33%) 32%,
+    hsl(194 88% 40%) 54%,
+    hsl(205 36% 46%) 76%,
+    hsl(216 62% 26%) 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -72,14 +77,148 @@
   display: flex;
   justify-content: space-between;
   font-size: var(--ind-role);
-  border-top: 1px solid hsl(208 60% 30% / 0.45);
+  border-top: 1px solid hsl(var(--forward-signal) / 0.45);
   padding-top: calc(var(--ind-title) * 0.12);
 }
 
-/* ── Seal (the link) ───────────────────────────────────── */
+/* ── HUD frame ─────────────────────────────────────────────
+   Corner brackets in the page's own HUD language. They lock on as the light
+   lands: in from the margins (only as far as the viewport has room), a
+   double blink, then steady. */
+
+.inductee__frame {
+  position: absolute;
+  left: calc(var(--ind-frame, 6px) * -1);
+  top: calc(var(--ind-frame, 6px) * -1);
+  width: calc(var(--ind-frame-w, var(--ind-w, 0px)) + var(--ind-frame, 6px) * 2);
+  height: calc(var(--ind-h, 0px) + var(--ind-frame, 6px) * 2);
+  z-index: 1;
+  pointer-events: none;
+  opacity: var(--ind-form, 1);
+}
+.inductee__frame i {
+  position: absolute;
+  width: var(--ind-arm, 14px);
+  height: calc(var(--ind-arm, 14px) * 0.72);
+  border: 0 solid hsl(var(--forward-signal) / 0.8);
+  opacity: 0;
+}
+.inductee__frame i:nth-child(1) {
+  --bx: calc(min(14px, var(--ind-room-l, 0px)) * -1);
+  --by: -10px;
+  left: 0;
+  top: 0;
+  border-width: 1.5px 0 0 1.5px;
+}
+.inductee__frame i:nth-child(2) {
+  --bx: min(14px, var(--ind-room-r, 0px));
+  --by: -10px;
+  right: 0;
+  top: 0;
+  border-width: 1.5px 1.5px 0 0;
+}
+.inductee__frame i:nth-child(3) {
+  --bx: calc(min(14px, var(--ind-room-l, 0px)) * -1);
+  --by: 10px;
+  left: 0;
+  bottom: 0;
+  border-width: 0 0 1.5px 1.5px;
+}
+.inductee__frame i:nth-child(4) {
+  --bx: min(14px, var(--ind-room-r, 0px));
+  --by: 10px;
+  right: 0;
+  bottom: 0;
+  border-width: 0 1.5px 1.5px 0;
+}
+.inductee[data-lock] .inductee__frame i {
+  opacity: 0.78;
+  animation: inductee-lock 1.05s cubic-bezier(0.16, 0.84, 0.3, 1) both;
+}
+
+/* ── Credential reel ───────────────────────────────────────
+   One line of the page's mono under the plate. Progress ticks sit under the
+   seal; the line runs on the type's measure (a little wider on narrow
+   phones, where the frame widens with it). */
+
+.inductee__reel {
+  position: absolute;
+  left: 0;
+  top: var(--ind-reel-top, 0px);
+  width: calc(var(--ind-seal, 56px) + var(--ind-gap, 16px) + var(--ind-reel-w, var(--ind-type-w, 0px)));
+  height: var(--ind-reel-h, 16px);
+  z-index: 1;
+  display: grid;
+  grid-template-columns: var(--ind-seal, 56px) var(--ind-gap, 16px) minmax(0, 1fr);
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: var(--ind-reel, 10px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: hsl(var(--forward-ink) / 0.88);
+  pointer-events: none;
+  opacity: var(--ind-form, 1);
+  visibility: hidden;
+}
+.inductee[data-reel] .inductee__reel {
+  visibility: visible;
+}
+.inductee[data-reel] .inductee__ticks,
+.inductee[data-reel] .inductee__line {
+  animation: inductee-fade 0.6s ease both;
+}
+
+.inductee__ticks {
+  grid-column: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(var(--ind-seal, 56px) * 0.05);
+}
+.inductee__ticks i {
+  display: block;
+  width: calc(var(--ind-seal, 56px) * 0.085);
+  height: 2px;
+  border-radius: 1px;
+  background: hsl(var(--forward-ink) / 0.2);
+  transition:
+    background-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+.inductee__ticks i[data-on] {
+  background: hsl(var(--forward-signal));
+  box-shadow: 0 0 5px hsl(var(--forward-signal) / 0.65);
+}
+
+.inductee__line {
+  grid-column: 3;
+  overflow: hidden;
+}
+.inductee__noise {
+  color: hsl(var(--forward-signal));
+}
+.inductee__rest {
+  color: hsl(var(--forward-ink) / 0.36);
+}
+.inductee[data-reel-cta] .inductee__done {
+  color: hsl(var(--forward-signal));
+}
+.inductee__measure {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+}
+
+/* ── Seal (the link) ───────────────────────────────────────
+   A platinum medallion with a navy enamel centre: the hero cube's face in
+   miniature. Its brushed metal turns with the hologram's own clock. */
 
 .inductee__seal {
-  --mark: hsl(40 18% 8% / 0.86);
+  --enamel: 216 60% 11%;
   position: absolute;
   left: 0;
   top: var(--ind-seal-y, 0px);
@@ -90,16 +229,16 @@
   height: var(--ind-seal, 56px);
   border-radius: 50%;
   isolation: isolate;
-  color: var(--mark);
+  color: hsl(var(--enamel));
   text-decoration: none;
   pointer-events: auto;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   box-shadow:
-    inset 0 0 0 1px hsl(0 0% 100% / 0.78),
-    inset 0 0 0 calc(var(--ind-seal, 56px) * 0.07) hsl(0 0% 100% / 0.2),
-    0 10px 22px -10px hsl(225 40% 10% / 0.55),
-    0 0 0 0 hsl(var(--forward-signal) / 0);
+    inset 0 0 0 1px hsl(0 0% 100% / 0.9),
+    0 0 0 1px hsl(var(--forward-signal) / 0.3),
+    0 10px 22px -10px hsl(216 50% 12% / 0.6),
+    0 0 18px -6px hsl(var(--forward-signal) / 0.55);
   opacity: 0;
   visibility: hidden;
   transition:
@@ -122,34 +261,53 @@
   animation: inductee-ignite 0.95s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-/* Iridescent foil, turned by the hologram's own clock and tilt. */
+/* Brushed platinum: four lit and four shaded sectors, turned by the hologram. */
 .inductee__foil {
   position: absolute;
   inset: 0;
-  z-index: -2;
+  z-index: -3;
   border-radius: 50%;
   background: conic-gradient(
-    hsl(330 85% 80%),
-    hsl(45 95% 76%),
-    hsl(150 80% 74%),
-    hsl(195 95% 76%),
-    hsl(265 85% 82%),
-    hsl(330 85% 80%)
+    hsl(210 22% 93%),
+    hsl(206 26% 70%) 12.5%,
+    hsl(212 18% 97%) 25%,
+    hsl(200 34% 66%) 37.5%,
+    hsl(210 22% 93%) 50%,
+    hsl(214 22% 72%) 62.5%,
+    hsl(205 18% 97%) 75%,
+    hsl(198 36% 64%) 87.5%,
+    hsl(210 22% 93%)
   );
   transform: rotate(var(--ind-turn, 24deg));
   will-change: transform;
 }
-/* Micro-grooves and a domed highlight over the foil. */
+/* Machined grooves and a domed highlight over the metal. */
 .inductee__seal::before {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: -2;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 22%, hsl(0 0% 100% / 0.72), hsl(0 0% 100% / 0) 42%),
+    radial-gradient(circle at 50% 50%, hsl(0 0% 100% / 0) 60%, hsl(216 40% 12% / 0.18) 100%),
+    repeating-radial-gradient(circle at 50% 50%, hsl(0 0% 100% / 0.42) 0 0.6px, transparent 0.6px 2.2px);
+}
+/* The enamel: deep navy, lit from the upper left, edged in signal cyan. */
+.inductee__seal::after {
+  content: "";
+  position: absolute;
+  inset: 16.5%;
   z-index: -1;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 32% 24%, hsl(0 0% 100% / 0.6), hsl(0 0% 100% / 0) 44%),
-    radial-gradient(circle at 50% 50%, hsl(0 0% 100% / 0) 58%, hsl(225 40% 10% / 0.12) 100%),
-    repeating-radial-gradient(circle at 50% 50%, hsl(0 0% 100% / 0.38) 0 0.6px, transparent 0.6px 2.4px);
+    radial-gradient(circle at 34% 26%, hsl(200 70% 44% / 0.5), hsl(200 70% 44% / 0) 58%),
+    radial-gradient(circle at 50% 62%, hsl(216 52% 18%), hsl(var(--enamel)) 74%);
+  box-shadow:
+    0 0 0 1px hsl(0 0% 100% / 0.7),
+    inset 0 0 0 1px hsl(var(--forward-signal) / 0.6),
+    inset 0 1px 3px hsl(0 0% 0% / 0.55);
+  transition: box-shadow 0.45s ease;
 }
 
 .inductee__micro {
@@ -163,22 +321,26 @@
   font-family: var(--font-mono);
   font-size: 7.4px;
   font-weight: 400;
-  fill: hsl(40 18% 8% / 0.66);
+  fill: hsl(216 45% 16% / 0.74);
 }
 .inductee__micro circle {
   fill: none;
-  stroke: hsl(40 18% 8% / 0.32);
+  stroke: hsl(216 45% 16% / 0.28);
   stroke-width: 0.7;
 }
 
+/* The numeral, lit from inside the enamel. */
 .inductee__numeral {
   position: relative;
   font-family: var(--font-display);
-  font-size: calc(var(--ind-seal, 56px) * 0.4);
+  font-size: calc(var(--ind-seal, 56px) * 0.38);
   line-height: 1;
   letter-spacing: 0.02em;
-  color: var(--mark);
-  text-shadow: 0 1px 0 hsl(0 0% 100% / 0.5);
+  background: linear-gradient(180deg, hsl(188 100% 95%) 18%, hsl(194 90% 62%) 88%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 3px hsl(194 95% 55% / 0.55));
   transform: translateY(5%);
 }
 
@@ -198,64 +360,29 @@
   animation: inductee-call 0.9s cubic-bezier(0.1, 0.7, 0.3, 1) both;
 }
 
-.inductee__label {
-  position: absolute;
-  left: calc(100% + var(--ind-gap, 16px));
-  top: calc(var(--ind-h, 0px) - var(--ind-seal-y, 0px) + 9px);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  line-height: 1;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: hsl(var(--forward-ink) / 0.8);
-  opacity: 0;
-  transform: translateY(-3px);
-  transition:
-    opacity 0.25s ease,
-    transform 0.25s ease;
-  pointer-events: none;
-}
-.inductee__label b {
-  font-weight: 400;
-  color: hsl(var(--forward-signal));
-}
-.inductee__label i {
-  font-style: normal;
-  letter-spacing: 0.08em;
-  color: hsl(var(--forward-ink) / 0.5);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .inductee__seal:hover {
     transform: scale(1.07);
     box-shadow:
-      inset 0 0 0 1px hsl(0 0% 100% / 0.9),
-      inset 0 0 0 calc(var(--ind-seal, 56px) * 0.07) hsl(0 0% 100% / 0.26),
-      0 12px 26px -10px hsl(225 40% 10% / 0.6),
-      0 0 0 5px hsl(var(--forward-signal) / 0.1);
+      inset 0 0 0 1px hsl(0 0% 100% / 0.95),
+      0 0 0 1px hsl(var(--forward-signal) / 0.6),
+      0 12px 26px -10px hsl(216 50% 12% / 0.65),
+      0 0 24px -4px hsl(var(--forward-signal) / 0.7);
   }
-  .inductee__seal:hover .inductee__label {
-    opacity: 1;
-    transform: none;
+  .inductee__seal:hover::after {
+    box-shadow:
+      0 0 0 1px hsl(0 0% 100% / 0.8),
+      inset 0 0 0 1px hsl(var(--forward-signal) / 0.95),
+      inset 0 0 10px hsl(var(--forward-signal) / 0.35),
+      inset 0 1px 3px hsl(0 0% 0% / 0.55);
   }
 }
 .inductee__seal:focus-visible {
   outline: 2px solid hsl(var(--forward-signal));
   outline-offset: 3px;
 }
-.inductee__seal:focus-visible .inductee__label {
-  opacity: 1;
-  transform: none;
-}
 .inductee__seal:active {
   transform: scale(0.97);
-}
-
-@media (max-width: 600px) {
-  .inductee__label {
-    display: none;
-  }
 }
 
 @keyframes inductee-fade {
@@ -263,9 +390,18 @@
   to { opacity: 1; }
 }
 @keyframes inductee-ignite {
-  0% { opacity: 0; transform: scale(0.55); filter: brightness(1.7) saturate(1.4); }
+  0% { opacity: 0; transform: scale(0.55); filter: brightness(1.6); }
   55% { opacity: 1; transform: scale(1.08); }
   100% { opacity: 1; transform: scale(1); filter: none; }
+}
+@keyframes inductee-lock {
+  0% { opacity: 0; transform: translate(var(--bx, 0px), var(--by, 0px)); }
+  50% { opacity: 1; transform: none; }
+  58% { opacity: 0.2; }
+  66% { opacity: 1; }
+  74% { opacity: 0.3; }
+  82%,
+  100% { opacity: 0.78; transform: none; }
 }
 @keyframes inductee-ping {
   0% { opacity: 0; transform: scale(1); }
@@ -280,11 +416,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .inductee__seal,
-  .inductee__label {
+  .inductee__seal::after,
+  .inductee__ticks i {
     transition: none;
   }
   .inductee[data-phase] .inductee__seal,
-  .inductee[data-mode] .inductee__canvas {
+  .inductee[data-mode] .inductee__canvas,
+  .inductee[data-lock] .inductee__frame i,
+  .inductee[data-reel] .inductee__ticks,
+  .inductee[data-reel] .inductee__line {
     animation: none;
   }
   .inductee__ping {
@@ -293,11 +433,17 @@
 }
 
 @media (forced-colors: active) {
-  .inductee__stage {
+  .inductee__stage,
+  .inductee__frame {
     display: none;
   }
   .inductee__seal {
     border: 1px solid LinkText;
+  }
+  .inductee__numeral {
+    background: none;
+    color: LinkText;
+    filter: none;
   }
 }
 

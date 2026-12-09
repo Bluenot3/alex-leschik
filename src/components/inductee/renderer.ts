@@ -1,13 +1,13 @@
-import { EDGE, FLOATS, GHOST, GLINT, HATCH, MOTE, RULE, paletteLUT, type Field } from "./field";
+import { EDGE, FLOATS, GHOST, GLINT, HATCH, MOTE, ROLE_FLAG, RULE, paletteLUT, type Field } from "./field";
 
 /**
  * Inductee hologram renderers.
  *
  * WebGL2 draws the whole plate in one call: every particle's flight, sway,
- * diffraction colour, scan and pointer response is a pure function of a few
- * uniforms, so the CPU does no per-particle work. The 2D renderer paints the
- * same plate, formed and still: it serves reduced motion and browsers without
- * WebGL2.
+ * fringe colour, specular, scanlines, scan, pulse and pointer response is a
+ * pure function of a few uniforms, so the CPU does no per-particle work. The
+ * 2D renderer paints the same plate, formed and still: it serves reduced
+ * motion and browsers without WebGL2.
  */
 
 export interface Stage {
@@ -44,10 +44,14 @@ export interface Frame {
   glitchX: number;
   /** Seal hover/focus (0–1). */
   boost: number;
-  /** Where the pool of reflected light sits across the plate. */
+  /** Where the pool of reflected light, and the specular streak inside it, sits across the plate. */
   sheen: number;
   /** Beam motes (0–1). */
   motes: number;
+  /** A pulse of light running along the rule and the role, in type widths from the left; < -0.5 = none. */
+  pulse: number;
+  /** Projector flicker: the whole plate's opacity (1 = steady). */
+  flicker: number;
 }
 
 /** The formed plate at rest, turned a touch so its depth reads. */
@@ -67,6 +71,8 @@ export const STILL: Frame = {
   boost: 0,
   sheen: -0.2,
   motes: 0,
+  pulse: -1,
+  flicker: 1,
 };
 
 export interface HoloRenderer {
@@ -105,6 +111,8 @@ uniform vec3 u_glitch;
 uniform float u_boost;
 uniform float u_sheen;
 uniform float u_motes;
+uniform float u_pulse;
+uniform float u_flicker;
 uniform sampler2D u_lut;
 
 out vec4 v_col;
@@ -112,6 +120,12 @@ out float v_glint;
 out float v_size;
 
 const float CAMERA = ${CAMERA.toFixed(1)};
+const float ROLE_FLAG = ${ROLE_FLAG.toFixed(1)};
+const vec3 INK = vec3(0.055, 0.15, 0.32);    // navy ink
+const vec3 SIGNAL = vec3(0.05, 0.62, 0.86);  // the site's signal cyan
+const vec3 ICE = vec3(0.52, 0.9, 1.0);       // glint light
+const vec3 FLARE = vec3(0.0, 0.7, 1.0);      // the specular streak: saturated, so it reads as light on a pale page
+const vec3 STEEL = vec3(0.4, 0.5, 0.62);
 
 vec3 turn(vec3 p) {
   float cy = cos(u_rot.x), sy = sin(u_rot.x);
@@ -138,9 +152,12 @@ void main() {
   bool isEdge = kind > 3.5 && kind < 4.5;
   bool isGlint = kind > 4.5;
 
-  /* Home, breathing a little; the ghost drifts more freely. */
+  bool isFar = isGhost && a_meta.w > 0.5;
+  bool isRole = isEdge && a_auxB > ROLE_FLAG - 0.5;
+
+  /* Home, breathing a little; the ghost slices drift more freely. */
   vec3 p = a_home;
-  float wob = isGhost ? 1.0 : 0.18;
+  float wob = isGhost ? (isFar ? 1.35 : 1.0) : 0.18;
   p += vec3(sin(t * 0.83 + seed * 6.2832), cos(t * 0.71 + seed * 4.1), 3.0 * sin(t * 0.57 + seed * 9.7)) * 0.6 * wob;
   vec3 r = turn(p);
   float persp = CAMERA / (CAMERA - r.z);
@@ -165,52 +182,80 @@ void main() {
   vec2 g = (home - u_pivot) / u_text;
   float down = g.y + 0.5;
 
-  /* Diffraction: hue follows position on the plate and the viewing angle. */
+  /* Fringes: the light level follows position on the plate and the viewing
+     angle, so bands of light and shadow sweep through the metal as it turns. */
   float view = sin(u_rot.x) * 2.3 - sin(u_rot.y) * 1.5;
-  float hue = fract(g.x * 0.85 + g.y * 0.3 + view + t * 0.018 + seed * 0.035);
-  vec3 irid = texture(u_lut, vec2(hue, 0.5)).rgb;
+  float fringe = fract(g.x * 0.95 + g.y * 0.34 + view + t * 0.016 + seed * 0.03);
+  vec3 light = texture(u_lut, vec2(fringe, 0.5)).rgb;
+  /* A broad pool of reflected light, and a hard specular streak at its heart. */
   float band = g.x * 0.92 + g.y * 0.42 - u_sheen;
-  float sheen = exp(-band * band * 8.0);
-  vec3 ink = vec3(0.055, 0.15, 0.32);
+  float sheen = exp(-band * band * 7.0);
+  float spec = exp(-band * band * 90.0);
 
   vec3 col;
   float alpha;
   float size;
+  float lines = 0.0; // how strongly the scanlines mark this layer
   if (isEdge) {
     float inner = clamp(a_meta.w / 2.3, 0.0, 1.0); // distance in from the stroke edge
-    col = mix(ink, irid, 0.6 + 0.32 * sheen);
-    alpha = 0.92 - inner * 0.14;
+    col = mix(INK, light, 0.58 + 0.3 * sheen);
+    alpha = 0.93 - inner * 0.14;
     size = 1.45;
+    lines = 0.45;
   } else if (isHatch) {
-    col = mix(ink, irid, 0.74 + 0.2 * sheen);
-    alpha = 0.5 + 0.18 * sheen;
+    col = mix(INK, light, 0.76 + 0.2 * sheen);
+    alpha = 0.5 + 0.2 * sheen;
     size = 1.1;
+    lines = 1.0;
   } else if (isRule) {
     float taper = smoothstep(0.0, 0.1, order) * smoothstep(1.0, 0.9, order);
-    col = mix(ink, irid, 0.62);
-    alpha = 0.62 * taper;
+    col = mix(INK, light, 0.6);
+    alpha = 0.66 * taper;
     size = 1.05;
   } else if (isGhost) {
-    col = mix(irid, vec3(0.5, 0.58, 0.72), 0.35);
-    alpha = 0.17;
-    size = 1.2;
+    col = isFar ? mix(light, SIGNAL, 0.45) : mix(light, STEEL, 0.3);
+    alpha = isFar ? 0.085 : 0.16;
+    size = isFar ? 1.3 : 1.2;
+    lines = 1.0;
   } else if (isGlint) {
     float tw = pow(max(0.0, sin(t * a_meta.w + a_auxB)), 16.0);
-    col = vec3(1.0);
-    alpha = tw * (0.45 + 0.55 * sheen) * (0.8 + 0.7 * u_boost);
+    col = ICE;
+    alpha = tw * (0.4 + 0.6 * sheen) * (0.8 + 0.7 * u_boost);
     size = 5.0 + seed * 3.5;
   } else {
     /* Motes ride a slow beam from the seal into the letters. */
     float u = fract(t * (0.13 + seed * 0.1) + seed * 7.13);
     vec2 c = mix(u_seal, home, 0.45) + vec2((fract(seed * 31.7) - 0.5) * 34.0, -18.0 - fract(seed * 13.1) * 38.0);
     pos = bezier(u_seal, c, home, u);
-    col = mix(vec3(0.05, 0.55, 0.9), irid, 0.35);
+    col = mix(SIGNAL, light, 0.3);
     alpha = sin(3.14159 * u) * 0.34 * u_motes * smoothstep(0.9, 1.0, u_form);
     size = 1.25 + fract(seed * 5.3) * 0.9;
   }
 
-  /* Pointer: light bends away from the cursor; the most-pushed turns the
-     name's scatter violet. */
+  /* The specular streak flares the engraving cyan where it crosses, and the
+     dots swell a touch, like light blooming off a cut edge. */
+  if (isEdge || isHatch || isRule) {
+    col = mix(col, FLARE, spec * (isEdge ? 0.62 : 0.75));
+    alpha = min(1.0, alpha * (1.0 + spec * 0.5));
+    size *= 1.0 + spec * 0.28;
+  }
+
+  /* The reel's pulse: a bead of light runs along the rule and lights the
+     role letter by letter as the credential below decodes. */
+  if (u_pulse > -0.5) {
+    if (isRule) {
+      float pk = exp(-pow((order - u_pulse) * 11.0, 2.0));
+      col = mix(col, SIGNAL, pk * 0.85);
+      alpha = max(alpha, pk * 0.95);
+      size *= 1.0 + pk * 0.9;
+    } else if (isRole) {
+      float pk = exp(-pow((order - u_pulse) * 7.0, 2.0));
+      col = mix(col, SIGNAL, pk * 0.7);
+      alpha = min(1.0, alpha * (1.0 + pk * 0.25));
+    }
+  }
+
+  /* Pointer: light bends away from the cursor, and the most-pushed flares cyan. */
   vec2 dp = pos - u_pointer.xy;
   float dl = length(dp);
   float push = pow(clamp(1.0 - dl / 66.0, 0.0, 1.0), 3.0) * u_pointer.z * e;
@@ -222,7 +267,7 @@ void main() {
 
   /* The scan: a band of light running down the plate. */
   float s = exp(-pow((down - u_scan.x) * 6.5, 2.0)) * u_scan.y;
-  col = mix(col, vec3(0.1, 0.7, 0.98), s * 0.55);
+  col = mix(col, vec3(0.1, 0.72, 0.98), s * 0.55);
   alpha = min(1.0, alpha * (1.0 + s * 0.7 + u_boost * 0.16));
 
   /* In flight the light is beam-coloured and swells mid-way; it fades in as
@@ -231,8 +276,14 @@ void main() {
   alpha *= smoothstep(0.0, 0.18, lp);
   size *= 1.0 + travel * (1.0 - travel) * 1.4;
 
-  col = mix(col, vec3(0.52, 0.32, 0.95), clamp(push, 0.0, 1.0) * 0.8);
-  col = mix(col, vec3(0.85, 0.18, 0.55), slip * 0.3);
+  col = mix(col, vec3(0.1, 0.78, 1.0), clamp(push, 0.0, 1.0) * 0.8);
+  col = mix(col, SIGNAL, slip * 0.45);
+
+  /* Scanlines on the page's 4px pitch, rolling slowly down; and the
+     projector's flicker. */
+  float roll = 0.5 + 0.5 * cos(6.2832 * (pos.y - t * 5.0) / 4.0);
+  alpha *= mix(1.0, 0.7 + 0.3 * roll, lines * e);
+  alpha *= u_flicker;
 
   float px = size * persp * u_dpr;
   gl_PointSize = max(px, 1.0);
@@ -257,12 +308,12 @@ void main() {
   vec3 c = v_col.rgb;
   float m;
   if (v_glint > 0.5) {
-    /* Four-point glint: a white core, cyan-edged arms. */
+    /* Four-point glint: an ice core, cyan arms. */
     vec2 a = abs(q);
     float core = exp(-dot(q, q) * 9.0);
     float arms = max(exp(-a.x * 16.0) * (1.0 - a.y), exp(-a.y * 16.0) * (1.0 - a.x));
     m = max(core, arms * 0.9);
-    c = mix(vec3(0.12, 0.7, 1.0), vec3(1.0), clamp(core * 1.6, 0.0, 1.0));
+    c = mix(vec3(0.05, 0.66, 0.95), vec3(0.82, 0.97, 1.0), clamp(core * 1.6, 0.0, 1.0));
   } else {
     /* Engraved dot: a disc with one device pixel of antialiasing. */
     float aa = 2.0 / max(v_size, 1.0);
@@ -289,6 +340,8 @@ const UNIFORMS = [
   "u_boost",
   "u_sheen",
   "u_motes",
+  "u_pulse",
+  "u_flicker",
   "u_lut",
 ] as const;
 type UniformName = (typeof UNIFORMS)[number];
@@ -430,6 +483,8 @@ export function createGLRenderer(canvas: HTMLCanvasElement): HoloRenderer | null
       ctx.uniform1f(loc.u_boost, fr.boost);
       ctx.uniform1f(loc.u_sheen, fr.sheen);
       ctx.uniform1f(loc.u_motes, fr.motes);
+      ctx.uniform1f(loc.u_pulse, fr.pulse);
+      ctx.uniform1f(loc.u_flicker, fr.flicker);
       ctx.activeTexture(ctx.TEXTURE0);
       ctx.bindTexture(ctx.TEXTURE_2D, lut);
       ctx.uniform1i(loc.u_lut, 0);
@@ -459,8 +514,9 @@ export function createGLRenderer(canvas: HTMLCanvasElement): HoloRenderer | null
 /* ── 2D still ───────────────────────────────────────────── */
 
 /**
- * The formed plate, painted once: the same homes, turn, perspective and
- * diffraction colour as the shader at rest — no flight, scan or motes.
+ * The formed plate, painted once: the same homes, turn, perspective, fringe
+ * colour, specular and scanlines as the shader at rest — no flight, scan,
+ * pulse or motes.
  */
 export function createStillRenderer(canvas: HTMLCanvasElement): HoloRenderer | null {
   let ctx: CanvasRenderingContext2D | null = null;
@@ -521,8 +577,15 @@ export function createStillRenderer(canvas: HTMLCanvasElement): HoloRenderer | n
       const cp = Math.cos(fr.pitch);
       const sp = Math.sin(fr.pitch);
       const view = sy * 2.3 - sp * 1.5;
-      const irid = [0, 0, 0];
-      const ink = [0.055, 0.15, 0.32];
+      const light = [0, 0, 0];
+      const col = [0, 0, 0];
+      const INK = [0.055, 0.15, 0.32];
+      const SIGNAL = [0.05, 0.62, 0.86];
+      const FLARE = [0.0, 0.7, 1.0];
+      const STEEL = [0.4, 0.5, 0.62];
+      const mixInto = (a: number[], b: number[], k: number) => {
+        for (let j = 0; j < 3; j++) col[j] = a[j] + (b[j] - a[j]) * k;
+      };
       for (let i = 0; i < field.count; i++) {
         const o = i * FLOATS;
         const kind = d[o + 3];
@@ -541,43 +604,50 @@ export function createStillRenderer(canvas: HTMLCanvasElement): HoloRenderer | n
         const py = s.pivotY + ry * persp;
         const gx = (px - s.pivotX) / s.textW;
         const gy = (py - s.pivotY) / s.textH;
-        lutAt(gx * 0.85 + gy * 0.3 + view + seed * 0.035, irid);
+        lutAt(gx * 0.95 + gy * 0.34 + view + seed * 0.03, light);
         const band = gx * 0.92 + gy * 0.42 - fr.sheen;
-        const sheen = Math.exp(-band * band * 8);
-        let mixK: number;
+        const sheen = Math.exp(-band * band * 7);
+        const spec = Math.exp(-band * band * 90);
         let alpha: number;
         let size: number;
+        let lines = 0;
+        let specK = 0;
         if (kind === EDGE) {
-          mixK = 0.6 + 0.32 * sheen;
-          alpha = 0.92 - Math.min(1, d[o + 6] / 2.3) * 0.14;
+          mixInto(INK, light, 0.58 + 0.3 * sheen);
+          alpha = 0.93 - Math.min(1, d[o + 6] / 2.3) * 0.14;
           size = 1.45;
+          lines = 0.45;
+          specK = 0.62;
         } else if (kind === HATCH) {
-          mixK = 0.74 + 0.2 * sheen;
-          alpha = 0.5 + 0.18 * sheen;
+          mixInto(INK, light, 0.76 + 0.2 * sheen);
+          alpha = 0.5 + 0.2 * sheen;
           size = 1.1;
+          lines = 1;
+          specK = 0.75;
         } else if (kind === RULE) {
           const a = Math.min(1, order / 0.1);
           const b = Math.min(1, (1 - order) / 0.1);
-          mixK = 0.62;
-          alpha = 0.62 * a * a * (3 - 2 * a) * b * b * (3 - 2 * b);
+          mixInto(INK, light, 0.6);
+          alpha = 0.66 * a * a * (3 - 2 * a) * b * b * (3 - 2 * b);
           size = 1.05;
+          specK = 0.75;
         } else if (kind === GHOST) {
-          c2d.fillStyle = style(
-            irid[0] * 0.65 + 0.5 * 0.35,
-            irid[1] * 0.65 + 0.58 * 0.35,
-            irid[2] * 0.65 + 0.72 * 0.35,
-            0.17 * COVER,
-          );
-          const sz = 1.2 * persp;
-          c2d.fillRect(px - sz / 2, py - sz / 2, sz, sz);
-          continue;
+          const far = d[o + 6] > 0.5;
+          mixInto(light, far ? SIGNAL : STEEL, far ? 0.45 : 0.3);
+          alpha = far ? 0.085 : 0.16;
+          size = far ? 1.3 : 1.2;
+          lines = 1;
         } else continue;
-        c2d.fillStyle = style(
-          ink[0] + (irid[0] - ink[0]) * mixK,
-          ink[1] + (irid[1] - ink[1]) * mixK,
-          ink[2] + (irid[2] - ink[2]) * mixK,
-          alpha * COVER,
-        );
+        if (specK > 0) {
+          for (let j = 0; j < 3; j++) col[j] += (FLARE[j] - col[j]) * spec * specK;
+          alpha = Math.min(1, alpha * (1 + spec * 0.5));
+          size *= 1 + spec * 0.28;
+        }
+        if (lines > 0) {
+          const roll = 0.5 + 0.5 * Math.cos((Math.PI * 2 * py) / 4);
+          alpha *= 1 - lines * (0.3 - 0.3 * roll);
+        }
+        c2d.fillStyle = style(col[0], col[1], col[2], alpha * COVER);
         const sz = size * persp;
         c2d.fillRect(px - sz / 2, py - sz / 2, sz, sz);
       }

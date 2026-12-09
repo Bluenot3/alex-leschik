@@ -13,5 +13,7 @@
 - [x] Verify prompt handoffs, copying, and phone/desktop appearance.
 # 50 Under 50 inductee hologram
 - [x] Project an engraved holographic "50 UNDER 50 / INDUCTEE" plate into the hero's open band, leaving the background and content untouched.
-- [x] Add the foil inductee seal, linking to the honor on hwfoundationus.org in a new tab.
+- [x] Add the platinum inductee seal, linking to the honor on hwfoundationus.org in a new tab.
+- [x] Set the plate in one cobalt-to-cyan laser hue (no rainbow) with parallax depth, a specular sweep and a HUD frame that locks on as the light lands.
+- [x] Turn a reel of verified credentials under the plate (decoded in the page's mono, held on hover, resting after two passes), tucked into the same footprint.
 - [x] Verify phone-to-desktop layouts, reduced motion, the static page, scrolling, and the link.

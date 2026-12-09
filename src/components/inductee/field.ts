@@ -4,15 +4,16 @@ import { INDUCTEE_ROLE, INDUCTEE_TITLE } from "@/lib/inductee";
  * The inductee plate as a particle field.
  *
  * The plate is set like an engraved certificate line: "50 UNDER 50" in the
- * display face, a hairline, and "INDUCTEE" letter-spaced to the same measure.
- * The type is rasterized once into a distance field and sampled into engraved
- * layers: an outline band (front), hatching inside the strokes at 62° (the
- * founder card's grating angle), and a dim ghost of the outline set back in
- * depth. The ghost parallaxes against the front as the plate sways, which
- * reads as volume. Beam motes ride from the seal into the letters.
+ * display face, a hairline, and "INDUCTEE" letter-spaced to the same measure,
+ * with a one-line credential reel (DOM, see reel.ts) underneath. The type is
+ * rasterized once into a distance field and sampled into engraved layers: an
+ * outline band (front), hatching inside the strokes at 62° (the founder card's
+ * grating angle), and two dim slices of the outline set back in depth. The
+ * slices parallax against the front as the plate turns, which reads as
+ * volume. Beam motes ride from the seal into the letters.
  */
 
-/* Particle kinds, in draw order (back to front). */
+/* Particle kinds. */
 export const MOTE = 0;
 export const GHOST = 1;
 export const HATCH = 2;
@@ -51,40 +52,25 @@ export interface Plate {
   /** Ink-left x of each role letter, justified to the title's measure. */
   roleX: number[];
   roleLeft: number[];
+  /** Height of the engraved block (title, rule, role); the seal centres on it. */
+  block: number;
+  /** The credential reel under the block: type size, box top and box height. */
+  reel: number;
+  reelTop: number;
+  reelHeight: number;
   seal: number;
   gap: number;
+  /** How far the HUD frame's corner brackets stand outside the plate, and their arm length. */
+  frame: number;
+  arm: number;
   width: number;
   height: number;
 }
 
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 
-/**
- * Size the plate to the space it is given: the largest title (up to
- * `maxTitle`) whose seal, gap and type fit `availW` × `availH`. Returns null
- * when the space cannot hold a legible plate.
- */
-export function fitPlate(availW: number, availH: number, measure: TextMeasure, maxTitle = 104): Plate | null {
-  if (!(availW > 0) || !(availH > 0)) return null;
-  const ref = 100;
-  const t = measure(INDUCTEE_TITLE, ref);
-  const r = measure(INDUCTEE_ROLE, ref);
-  if (!(t.width > 0) || !(t.ascent > 0)) return null;
-  const wRatio = t.width / ref;
-  // cap + gap + rule + gap + role cap, per px of title size (role ≈ 0.25 title)
-  const hRatio = t.ascent / ref + 0.13 + 0.12 + (r.ascent / ref) * 0.25;
-
-  let size = Math.min(maxTitle, (availH - 1) / hRatio);
-  for (let i = 0; i < 3; i++) {
-    const h = size * hRatio + 1;
-    const seal = clamp(Math.round(h * 0.56), 34, 60);
-    const gap = Math.round(clamp(seal * 0.3, 12, 20));
-    size = Math.min(size, (availW - seal - gap) / wRatio);
-  }
-  size = Math.floor(size * 2) / 2; // half-px steps keep re-layouts stable
-  if (size < 26) return null;
-
-  const title = size;
+/** The plate set at one title size. */
+function plateAt(title: number, measure: TextMeasure): Plate {
   const role = Math.max(9, Math.round(title * 0.25 * 2) / 2);
   const tm = measure(INDUCTEE_TITLE, title);
   const titleBaseline = tm.ascent;
@@ -103,8 +89,12 @@ export function fitPlate(availW: number, availH: number, measure: TextMeasure, m
     x += m.width + spacing;
   }
 
-  const height = roleBaseline;
-  const seal = clamp(Math.round(height * 0.56), 34, 60);
+  const block = roleBaseline;
+  // The reel is set in the page's mono at its tagline size, a step below the role.
+  const reel = clamp(Math.round(title * 0.11 * 2) / 2, 9, 10.5);
+  const reelTop = Math.round(block + clamp(title * 0.14, 6, 14));
+  const reelHeight = Math.round(reel * 1.35);
+  const seal = clamp(Math.round(block * 0.56), 34, 60);
   const gap = Math.round(clamp(seal * 0.3, 12, 20));
 
   return {
@@ -119,22 +109,75 @@ export function fitPlate(availW: number, availH: number, measure: TextMeasure, m
     roleBaseline,
     roleX,
     roleLeft: lm.map((m) => m.left),
+    block,
+    reel,
+    reelTop,
+    reelHeight,
     seal,
     gap,
+    frame: Math.round(clamp(title * 0.1, 5, 10)),
+    arm: Math.round(clamp(title * 0.2, 9, 18)),
     width: seal + gap + tm.width,
-    height,
+    height: reelTop + reelHeight,
   };
+}
+
+/** How much of the frame's outset must come out of the space given (the rest stands in the margin around it). */
+export const frameCost = (p: Plate, frameInset: number) => Math.max(0, p.frame - frameInset);
+
+/**
+ * Size the plate to the space it is given: the largest title (up to
+ * `maxTitle`, in half-px steps) whose seal, type, reel and frame fit
+ * `availW` × `availH`. The frame may stand up to `frameInset` px outside that
+ * box (in the gutter around it) for free; it overhangs the plate's left edge
+ * into the margin, so only its right side counts against the width. Returns
+ * null when the space cannot hold a legible plate.
+ */
+export function fitPlate(
+  availW: number,
+  availH: number,
+  measure: TextMeasure,
+  maxTitle = 104,
+  frameInset = 0,
+): Plate | null {
+  if (!(availW > 0) || !(availH > 0)) return null;
+  const probe = measure(INDUCTEE_TITLE, 100);
+  if (!(probe.width > 0) || !(probe.ascent > 0)) return null;
+  const fits = (p: Plate) => {
+    const f = frameCost(p, frameInset);
+    return p.width + f <= availW && p.height + f * 2 <= availH;
+  };
+
+  // Every size grows with the title, so the largest that fits is a bisection
+  // away. 26px is the smallest title that still reads as engraving.
+  let lo = 52;
+  let hi = Math.floor(maxTitle * 2);
+  if (hi < lo) return null;
+  let best = plateAt(lo / 2, measure);
+  if (!fits(best)) return null;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    const p = plateAt(mid / 2, measure);
+    if (fits(p)) {
+      lo = mid;
+      best = p;
+    } else hi = mid - 1;
+  }
+  return best;
 }
 
 export interface Field {
   data: Float32Array;
   count: number;
   counts: Record<"mote" | "ghost" | "hatch" | "rule" | "edge" | "glint", number>;
-  /** Type block size; particle homes are relative to its centre (y down). */
+  /** Engraved block size; particle homes are relative to its centre (y down). */
   textW: number;
   textH: number;
   depth: number;
 }
+
+/** auxB of a role (INDUCTEE) particle: lets the shader run the reel's pulse along that line. */
+export const ROLE_FLAG = 2;
 
 /** Small deterministic PRNG: the same plate always gets the same field. */
 function mulberry32(seed: number) {
@@ -204,7 +247,7 @@ export function buildField(
 ): Field | null {
   const q = 2; // supersampling for the distance field
   const textW = plate.titleWidth;
-  const textH = plate.height;
+  const textH = plate.block;
   const pad = Math.ceil(plate.title * 0.06) + 4;
   const W = Math.ceil((textW + pad * 2) * q);
   const H = Math.ceil((textH + pad * 2) * q);
@@ -285,7 +328,7 @@ export function buildField(
       if (d <= 0) continue;
       const px = x - pad;
       const py = y - pad;
-      roleEdges.push([px - cx, py - cy, depth * 0.35 + (rand() - 0.5) * 0.5, EDGE, rand(), clamp(px / textW, 0, 1), d, rand()]);
+      roleEdges.push([px - cx, py - cy, depth * 0.35 + (rand() - 0.5) * 0.5, EDGE, rand(), clamp(px / textW, 0, 1), d, ROLE_FLAG]);
     }
   }
 
@@ -338,7 +381,7 @@ export function buildField(
     return out;
   };
   const engraved = edges.length + roleEdges.length + hatch.length + rule.length;
-  const ghostShare = 0.5;
+  const ghostShare = 0.75; // a near slice of every other outline particle, a far one of every fourth
   const total = engraved + edges.length * ghostShare;
   let titleEdges = edges;
   let role = roleEdges;
@@ -350,12 +393,17 @@ export function buildField(
     fill = thin(hatch, Math.floor(hatch.length * f));
   }
 
-  /* Ghost: every other outline particle, set back in depth. */
-  const ghost: P[] = [];
+  /* Ghost: two slices of the outline set back in depth (far one first). Each
+     parallaxes against the front by its own amount, so the plate reads as a
+     volume rather than a sheet. auxA marks the slice: 0 near, 1 far. */
+  const far: P[] = [];
+  const near: P[] = [];
   for (let i = 0; i < titleEdges.length; i += 2) {
     const e = titleEdges[i];
-    ghost.push([e[0], e[1], -depth * 2.4 + (rand() - 0.5) * 1.6, GHOST, rand(), e[5], e[6], rand()]);
+    near.push([e[0], e[1], -depth * 1.9 + (rand() - 0.5) * 1.2, GHOST, rand(), e[5], 0, rand()]);
+    if (i % 4 === 0) far.push([e[0], e[1], -depth * 5 + (rand() - 0.5) * 2, GHOST, rand(), e[5], 1, rand()]);
   }
+  const ghost = far.concat(near);
 
   /* Glints ride the outline; motes carry light from the seal to the type. */
   const glints: P[] = [];
@@ -398,22 +446,22 @@ export function buildField(
 }
 
 /* ── Palette ─────────────────────────────────────────────
-   Holographic foil read against a light page: the site's foil hues (cyan,
-   violet, magenta, gold, green — as on the founder card) taken down to ink
-   weight, so the sweep stays legible on near-white paper. Interpolated in
-   OKLab so the bands blend without muddy midpoints. */
+   A monochrome laser hologram rather than a rainbow foil: the site's own
+   signal cyan and navy ink, opened up with ice and steel so the light reads
+   as polished platinum. Hue stays inside the cyan–cobalt family (188–216°);
+   the plate's shimmer comes from light and shadow sweeping through it, like
+   interference fringes. Interpolated in OKLab so the bands blend cleanly. */
 
 const STOPS: [number, number, number, number][] = [
-  [0.0, 208, 92, 46],
-  [0.15, 191, 95, 40],
-  [0.27, 168, 68, 36],
-  [0.37, 199, 88, 46],
-  [0.51, 247, 74, 56],
-  [0.62, 280, 66, 54],
-  [0.71, 322, 70, 52],
-  [0.79, 26, 88, 50],
-  [0.87, 43, 88, 44],
-  [1.0, 208, 92, 46],
+  [0.0, 216, 68, 27], // cobalt navy
+  [0.16, 207, 82, 35], // cobalt
+  [0.32, 196, 92, 40], // signal cyan
+  [0.46, 189, 88, 50], // aqua
+  [0.56, 196, 70, 66], // ice: the platinum's light
+  [0.66, 192, 90, 45], // cyan
+  [0.8, 212, 34, 46], // steel: the platinum's shadow
+  [0.9, 214, 58, 34], // cobalt
+  [1.0, 216, 68, 27],
 ];
 
 function hslToRgb(h: number, s: number, l: number): [number, number, number] {
@@ -452,7 +500,7 @@ function oklabToRgb([L, A, B]: [number, number, number]): [number, number, numbe
   return [toSrgb(clamp(r, 0, 1)), toSrgb(clamp(g, 0, 1)), toSrgb(clamp(b, 0, 1))];
 }
 
-/** RGBA8 strip (`size` × 1) sampled around the foil's hue cycle; wraps seamlessly. */
+/** RGBA8 strip (`size` × 1) sampled around the hologram's light cycle; wraps seamlessly. */
 export function paletteLUT(size = 256): Uint8Array {
   const labs = STOPS.map(([t, h, s, l]) => [t, rgbToOklab(hslToRgb(h, s, l))] as const);
   const out = new Uint8Array(size * 4);

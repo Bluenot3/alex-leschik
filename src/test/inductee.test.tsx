@@ -1,15 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { INDUCTEE_LABEL, INDUCTEE_MICRO, INDUCTEE_ROLE, INDUCTEE_TITLE, INDUCTEE_URL } from "@/lib/inductee";
+import {
+  INDUCTEE_CREDENTIALS,
+  INDUCTEE_CTA,
+  INDUCTEE_LABEL,
+  INDUCTEE_MICRO,
+  INDUCTEE_ROLE,
+  INDUCTEE_TITLE,
+  INDUCTEE_URL,
+} from "@/lib/inductee";
 import {
   EDGE,
   FLOATS,
   GHOST,
   HATCH,
   MOTE,
+  ROLE_FLAG,
   RULE,
   buildField,
   fitPlate,
+  frameCost,
   paletteLUT,
   type TextMeasure,
 } from "@/components/inductee/field";
@@ -26,6 +36,23 @@ describe("inductee copy", () => {
     expect(INDUCTEE_MICRO).toContain("50 UNDER 50");
     expect(INDUCTEE_LABEL).toMatch(/50 Under 50 inductee/);
     expect(INDUCTEE_LABEL).toMatch(/new tab/);
+  });
+
+  it("keeps a reel of credentials, each with a short setting for narrow screens", () => {
+    expect(INDUCTEE_CREDENTIALS.length).toBeGreaterThanOrEqual(5);
+    expect(INDUCTEE_CREDENTIALS[0].full).toMatch(/^FOUNDER & CEO/);
+    expect(new Set(INDUCTEE_CREDENTIALS.map((line) => line.full)).size).toBe(INDUCTEE_CREDENTIALS.length);
+    for (const line of [...INDUCTEE_CREDENTIALS, INDUCTEE_CTA]) {
+      const full = Array.from(line.full).length;
+      const short = Array.from(line.short).length;
+      expect(line.full).toBe(line.full.toUpperCase());
+      expect(short).toBeLessThanOrEqual(full);
+      // The reel's narrowest setting must fit a small phone's plate.
+      expect(short).toBeLessThanOrEqual(30);
+      // No contact details on the page.
+      expect(line.full + line.short).not.toMatch(/@|mailto/i);
+    }
+    expect(INDUCTEE_CTA.full).toContain("HWFOUNDATIONUS.ORG");
   });
 });
 
@@ -44,6 +71,27 @@ describe("fitPlate", () => {
       expect(p!.height).toBeLessThanOrEqual(h + 1);
       expect(p!.width).toBeCloseTo(p!.seal + p!.gap + p!.titleWidth, 5);
     }
+  });
+
+  it("stacks the credential reel under the engraved block, inside the plate's height", () => {
+    const p = fitPlate(480, 176, measure)!;
+    expect(p.reelTop).toBeGreaterThan(p.block);
+    expect(p.reelHeight).toBeGreaterThan(p.reel);
+    expect(p.height).toBe(p.reelTop + p.reelHeight);
+    expect(p.seal).toBeGreaterThanOrEqual(34);
+    expect(p.seal).toBeLessThanOrEqual(60);
+    expect(p.arm).toBeGreaterThan(p.frame);
+  });
+
+  it("lets the HUD frame stand in the gutter around the space for free", () => {
+    const tight = fitPlate(300, 90, measure, 104, 0)!;
+    const gutter = fitPlate(300, 90, measure, 104, 10)!;
+    expect(gutter.title).toBeGreaterThan(tight.title);
+    expect(frameCost(tight, 0)).toBe(tight.frame);
+    expect(frameCost(gutter, 10)).toBe(0);
+    // Counted in, the frame still fits the space it was given.
+    expect(tight.width + frameCost(tight, 0)).toBeLessThanOrEqual(300);
+    expect(tight.height + frameCost(tight, 0) * 2).toBeLessThanOrEqual(90);
   });
 
   it("stays away when there is no room for a legible plate", () => {
@@ -111,6 +159,25 @@ describe("buildField", () => {
     }
   });
 
+  it("flags the role's particles and splits the ghost into a near and a far slice", () => {
+    const field = buildField(plate, { density: 1, maxParticles: 26000 }, fakeContext(0.6))!;
+    let roleEdges = 0;
+    let titleEdges = 0;
+    const ghostSlices = new Set<number>();
+    for (let i = 0; i < field.count; i++) {
+      const o = i * FLOATS;
+      const kind = field.data[o + 3];
+      if (kind === EDGE) {
+        if (field.data[o + 7] === ROLE_FLAG) roleEdges++;
+        else titleEdges++;
+      }
+      if (kind === GHOST) ghostSlices.add(field.data[o + 6]);
+    }
+    expect(roleEdges).toBeGreaterThan(0);
+    expect(titleEdges).toBeGreaterThan(0);
+    expect([...ghostSlices].sort()).toEqual([0, 1]);
+  });
+
   it("respects the particle budget and is deterministic", () => {
     const a = buildField(plate, { density: 1, maxParticles: 3000 }, fakeContext(0.6))!;
     const b = buildField(plate, { density: 1, maxParticles: 3000 }, fakeContext(0.6))!;
@@ -136,6 +203,24 @@ describe("paletteLUT", () => {
     for (let i = 1; i < 256; i++) largest = Math.max(largest, step(i - 1, i));
     expect(seam).toBeLessThanOrEqual(largest);
   });
+
+  it("is one laser hue, from cobalt to cyan: never a rainbow", () => {
+    const lut = paletteLUT(256);
+    const hues: number[] = [];
+    for (let i = 0; i < 256; i++) {
+      const [r, g, b] = [lut[i * 4] / 255, lut[i * 4 + 1] / 255, lut[i * 4 + 2] / 255];
+      const max = Math.max(r, g, b);
+      const delta = max - Math.min(r, g, b);
+      // Near-greys and whites carry no hue worth judging.
+      if (delta < 0.1) continue;
+      let h = max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+      h = (h * 60 + 360) % 360;
+      hues.push(h);
+    }
+    expect(hues.length).toBeGreaterThan(128);
+    expect(Math.min(...hues)).toBeGreaterThanOrEqual(180);
+    expect(Math.max(...hues)).toBeLessThanOrEqual(225);
+  });
 });
 
 describe("InducteeHologram", () => {
@@ -151,6 +236,15 @@ describe("InducteeHologram", () => {
     expect(link).toHaveAttribute("href", INDUCTEE_URL);
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("keeps the frame and the reel as decoration, with the seal the only control", () => {
+    const { container } = render(<InducteeHologram />);
+    expect(container.querySelector(".inductee__frame")).toHaveAttribute("aria-hidden", "true");
+    const reel = container.querySelector(".inductee__reel")!;
+    expect(reel).toHaveAttribute("aria-hidden", "true");
+    expect(reel.querySelectorAll(".inductee__ticks i")).toHaveLength(INDUCTEE_CREDENTIALS.length);
+    expect(container.querySelectorAll("a, button, input, [tabindex]")).toHaveLength(1);
   });
 
   it("stays out of the page until it has measured a place in the hero", () => {
