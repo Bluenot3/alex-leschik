@@ -26,3 +26,7 @@
 - [x] Verify the requested model is available.
 - [x] Obtain Astra’s own signature design and integrate it without removing existing marks.
 - [x] Verify desktop, phone, reduced motion, and scrolling.
+
+# Astra world-engine signature refinement
+- [x] Obtain Astra’s more ambitious end-to-end creation motif and replace only its signature.
+- [x] Verify the cinematic reveal, finished still, phone layout, and preserved ledger marks.

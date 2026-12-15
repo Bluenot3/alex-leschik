@@ -445,7 +445,7 @@ const drawOpus55: DrawFn = (ctx, w, h, t) => {
   ctx.restore();
 };
 
-function SigCanvas({ draw, animated = false }: { draw: DrawFn; animated?: boolean }) {
+function SigCanvas({ draw, animated = false, worldReveal = false }: { draw: DrawFn; animated?: boolean; worldReveal?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -471,6 +471,7 @@ function SigCanvas({ draw, animated = false }: { draw: DrawFn; animated?: boolea
       ctx.clearRect(0, 0, w, h);
       draw(ctx, w, h, t);
       cv.dataset.signed = String(t >= 1);
+      cv.dataset.progress = t.toFixed(3);
     };
 
     const resume = () => {
@@ -485,8 +486,8 @@ function SigCanvas({ draw, animated = false }: { draw: DrawFn; animated?: boolea
       if (progress >= 1) { render(1); return; }
       stopTick = subscribeTick((_now, delta) => {
         elapsed += delta;
-        const p = Math.min(1, elapsed / 3000);
-        progress = 1 - Math.pow(1 - p, 3);
+        const p = Math.min(1, elapsed / (worldReveal ? 4400 : 3000));
+        progress = worldReveal ? p : 1 - Math.pow(1 - p, 3);
         render(progress);
         if (p >= 1) { stopTick?.(); stopTick = undefined; }
       });
@@ -507,7 +508,7 @@ function SigCanvas({ draw, animated = false }: { draw: DrawFn; animated?: boolea
       motion.removeEventListener("change", resume);
       stopTick?.();
     };
-  }, [draw, animated]);
+  }, [draw, animated, worldReveal]);
 
   return <canvas ref={ref} className="model-ledger__canvas" aria-hidden />;
 }
@@ -580,9 +581,9 @@ const ENTRIES = [
     id: "astra-63",
     name: "GPT-6.3 Astra",
     org: "OpenAI · via Lovable",
-    note: "The Split Zenith — a titanium star, architectural lettering, and an illuminated optical fracture. Signature designed by GPT-6.3 Astra.",
+    note: "The World Foundry — a luminous seed builds an obsidian landscape, then raises the ASTRA name in platinum. Signature designed by GPT-6.3 Astra.",
     stamp: "2026.12.15",
-    mark: "✦ the split zenith",
+    mark: "▱ the world foundry",
     draw: drawAstra63,
     animated: true,
     featured: true,
@@ -608,7 +609,7 @@ export default function ModelSignatures() {
             className={`model-ledger__row${"featured" in e && e.featured ? " model-ledger__row--featured" : ""}${"latest" in e && e.latest ? " model-ledger__row--latest" : ""}${e.id === "astra-63" ? " model-ledger__row--astra" : ""}`}
           >
             <div className="model-ledger__sig">
-              <SigCanvas draw={e.draw} animated={e.animated} />
+              <SigCanvas draw={e.draw} animated={e.animated} worldReveal={e.id === "astra-63"} />
               <span className="model-ledger__mark">{e.mark}</span>
             </div>
             <div className="model-ledger__id">
