@@ -49,9 +49,12 @@
     --forward-ink: 215 30% 22%;
     --forward-signal: 194 88% 42%;
     --forward-active: 25 95% 58%;
-    --holo-green: 142 72% 46%;
-    --holo-green-glow: 148 92% 62%;
-    --holo-slab: 216 36% 6%;
+    --holo-green: 138 66% 40%;
+    --holo-green-glow: 132 76% 60%;
+    --holo-green-deep: 150 62% 16%;
+    --holo-slab: 220 9% 5%;
+    --holo-carbon: 220 7% 13%;
+    --holo-carbon-hi: 218 6% 21%;
     --holo-ink: 150 24% 90%;
     --card-border-accent: rgba(255, 255, 255, 0.8);
     --hairline: 0.5px;

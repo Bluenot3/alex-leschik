@@ -13,22 +13,21 @@
   border-radius: 22px;
   color: hsl(var(--holo-ink));
   background:
-    radial-gradient(120% 90% at 50% 108%, hsl(var(--holo-green) / 0.2), transparent 58%),
-    radial-gradient(70% 60% at 12% -10%, hsl(var(--holo-green-glow) / 0.08), transparent 60%),
-    linear-gradient(180deg, hsl(var(--holo-slab) / 0.97), hsl(var(--holo-slab)));
-  border: 1px solid hsl(var(--holo-green-glow) / 0.2);
+    radial-gradient(90% 70% at 50% 112%, hsl(var(--holo-green) / 0.1), transparent 60%),
+    linear-gradient(180deg, hsl(var(--holo-carbon)), hsl(var(--holo-slab)) 62%);
+  border: 1px solid hsl(var(--holo-carbon-hi));
   box-shadow:
-    inset 0 1px 0 hsl(var(--holo-ink) / 0.09),
+    inset 0 1px 0 hsl(var(--holo-ink) / 0.14),
     inset 0 0 0 1px hsl(var(--holo-slab)),
-    inset 0 -40px 80px -50px hsl(var(--holo-green-glow) / 0.28),
-    0 1px 2px hsl(var(--foreground) / 0.2),
-    0 30px 60px -28px hsl(var(--foreground) / 0.5),
-    0 60px 120px -60px hsl(var(--holo-green) / 0.4);
+    inset 0 -1px 0 hsl(var(--holo-green-glow) / 0.22),
+    0 1px 2px hsl(var(--foreground) / 0.25),
+    0 28px 56px -26px hsl(var(--foreground) / 0.6),
+    0 60px 110px -64px hsl(var(--holo-green) / 0.3);
   overflow: hidden;
   isolation: isolate;
 }
 
-/* Fine scanlines and a top sheen: the glass the projection sits in. */
+/* Carbon twill under a single raking highlight. */
 .gh-holo__slab::before,
 .gh-holo__slab::after {
   content: "";
@@ -38,11 +37,18 @@
   z-index: 0;
 }
 .gh-holo__slab::before {
-  background: repeating-linear-gradient(180deg, hsl(var(--holo-ink) / 0.028) 0 1px, transparent 1px 4px);
-  mask-image: linear-gradient(180deg, transparent, #000 30%, #000 80%, transparent);
+  background-image:
+    linear-gradient(27deg, hsl(var(--holo-slab)) 3px, transparent 3px),
+    linear-gradient(207deg, hsl(var(--holo-slab)) 3px, transparent 3px),
+    linear-gradient(27deg, hsl(var(--holo-carbon-hi)) 3px, transparent 3px),
+    linear-gradient(207deg, hsl(var(--holo-carbon-hi)) 3px, transparent 3px);
+  background-position: 0 3px, 6px 0, 0 6px, 6px 3px;
+  background-size: 12px 12px;
+  opacity: 0.42;
+  mask-image: linear-gradient(180deg, #000, rgb(0 0 0 / 0.55) 45%, rgb(0 0 0 / 0.25));
 }
 .gh-holo__slab::after {
-  background: linear-gradient(115deg, hsl(var(--holo-ink) / 0.07), transparent 28%);
+  background: linear-gradient(112deg, hsl(var(--holo-ink) / 0.09), transparent 24%, transparent 78%, hsl(var(--holo-ink) / 0.03));
 }
 .gh-holo__slab > * { position: relative; z-index: 1; }
 
@@ -50,7 +56,7 @@
   position: absolute !important;
   width: 18px;
   height: 18px;
-  border: 1px solid hsl(var(--holo-green-glow) / 0.55);
+  border: 1px solid hsl(var(--holo-ink) / 0.4);
   pointer-events: none;
 }
 .gh-holo__corner--tl { top: 10px; left: 10px; border-right: 0; border-bottom: 0; border-top-left-radius: 12px; }
@@ -185,12 +191,16 @@
 .gh-holo__legend span:first-child { margin-right: 4px; }
 .gh-holo__legend span:last-child { margin-left: 4px; }
 .gh-holo__legend i {
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   border-radius: 3px;
-  background: hsl(var(--holo-green-glow));
+  box-shadow: inset 0 1px 0 hsl(var(--holo-ink) / 0.18), 0 0 0 1px hsl(var(--holo-slab));
 }
-.gh-holo__legend i.is-max { box-shadow: 0 0 10px 1px hsl(var(--holo-green-glow) / 0.8); }
+.gh-holo__legend .l0 { background: hsl(var(--holo-carbon-hi)); }
+.gh-holo__legend .l1 { background: hsl(var(--holo-green-deep)); }
+.gh-holo__legend .l2 { background: color-mix(in srgb, hsl(var(--holo-green-deep)), hsl(var(--holo-green))); }
+.gh-holo__legend .l3 { background: hsl(var(--holo-green)); }
+.gh-holo__legend .l4 { background: hsl(var(--holo-green-glow)); box-shadow: inset 0 1px 0 hsl(var(--holo-ink) / 0.3), 0 0 10px 1px hsl(var(--holo-green-glow) / 0.7); }
 
 .gh-holo__link {
   display: inline-flex;
@@ -213,7 +223,7 @@
 @media (max-width: 719px) {
   .gh-holo__slab { border-radius: 18px; }
   .gh-holo__stats { width: 100%; justify-content: space-between; }
-  .gh-holo__stage { height: 250px; }
+  .gh-holo__stage { height: 230px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

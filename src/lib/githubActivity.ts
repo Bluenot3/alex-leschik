@@ -41,6 +41,26 @@ export function glowFor(count: number, max: number): number {
   return 0.16 + 0.84 * (Math.log1p(c) / Math.log1p(max));
 }
 
+/**
+ * How green a day's block is, 0..1, ranked against the other active days of
+ * the year, so one runaway day cannot flatten the rest into a single shade:
+ * a day with nothing is 0, the busiest is 1, and a busier day is never darker
+ * than a quieter one. The brightest greens are kept for the top of the year.
+ */
+export function toneScale(days: ActivityDay[]): (count: number) => number {
+  const active = days.map((d) => d.count).filter((c) => c > 0).sort((a, b) => a - b);
+  const n = active.length;
+  return (count: number) => {
+    if (!(count > 0) || n === 0) return 0;
+    let lo = 0, hi = n;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (active[mid] <= count) lo = mid + 1; else hi = mid;
+    }
+    return 0.08 + 0.92 * Math.pow(lo / n, 1.7);
+  };
+}
+
 /** Consecutive active days ending today, or yesterday when today is still empty. */
 export function currentStreak(days: ActivityDay[]): number {
   let i = days.length - 1;

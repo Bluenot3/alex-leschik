@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentStreak, glowFor, layoutWeeks, busiestDay } from "@/lib/githubActivity";
+import { currentStreak, glowFor, layoutWeeks, busiestDay, toneScale } from "@/lib/githubActivity";
 import { REFRESH_MS, isStale, parseContributions } from "../../supabase/functions/github-activity/parse";
 
 const day = (date: string, count: number) => ({ date, count });
@@ -12,6 +12,16 @@ describe("GitHub hologram rules", () => {
     expect(glowFor(5, 53)).toBeGreaterThan(glowFor(1, 53));
     expect(glowFor(30, 53)).toBeGreaterThan(glowFor(5, 53));
     expect(glowFor(53, 53)).toBeGreaterThan(glowFor(30, 53));
+  });
+
+  it("spreads shades across the year even with one runaway day", () => {
+    const counts = [0, 1, 2, 3, 5, 8, 12, 20, 30, 45, 525];
+    const tone = toneScale(counts.map((c, i) => day(`2026-01-${String(i + 1).padStart(2, "0")}`, c)));
+    expect(tone(0)).toBe(0);
+    expect(tone(525)).toBeCloseTo(1);
+    const shades = counts.slice(1).map(tone);
+    shades.forEach((s, i) => i > 0 && expect(s).toBeGreaterThan(shades[i - 1]));
+    expect(tone(45) - tone(1)).toBeGreaterThan(0.6);
   });
 
   it("counts the streak back from today, forgiving a still-empty today", () => {
