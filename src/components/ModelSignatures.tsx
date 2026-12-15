@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+import { subscribeTick } from "@/hooks/useRafTicker";
+import { drawAstra63 } from "@/lib/signatures/astra63";
 
 /* ═══════════════════════════════════════════════════════════
    MODEL LEDGER — every model that touched this page signs it.
@@ -451,39 +453,60 @@ function SigCanvas({ draw, animated = false }: { draw: DrawFn; animated?: boolea
     if (!cv) return;
     const ctx = cv.getContext("2d");
     if (!ctx) return;
-    let raf = 0;
-    let signed = false;
+    let stopTick: (() => void) | undefined;
+    let progress = 0;
+    let elapsed = 0;
+    let visible = false;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const render = (t: number) => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(window.innerWidth < 680 ? 1.25 : 1.5, window.devicePixelRatio || 1);
       const w = cv.clientWidth, h = cv.clientHeight;
-      if (cv.width !== w * dpr || cv.height !== h * dpr) {
-        cv.width = w * dpr;
-        cv.height = h * dpr;
+      const pixelW = Math.round(w * dpr), pixelH = Math.round(h * dpr);
+      if (cv.width !== pixelW || cv.height !== pixelH) {
+        cv.width = pixelW;
+        cv.height = pixelH;
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       draw(ctx, w, h, t);
+      cv.dataset.signed = String(t >= 1);
     };
 
+    const resume = () => {
+      stopTick?.();
+      stopTick = undefined;
+      if (!visible) return;
+      if (!animated || motion.matches) {
+        progress = 1;
+        render(1);
+        return;
+      }
+      if (progress >= 1) { render(1); return; }
+      stopTick = subscribeTick((_now, delta) => {
+        elapsed += delta;
+        const p = Math.min(1, elapsed / 3000);
+        progress = 1 - Math.pow(1 - p, 3);
+        render(progress);
+        if (p >= 1) { stopTick?.(); stopTick = undefined; }
+      });
+    };
     const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting || signed) return;
-      signed = true;
-      io.disconnect();
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (!animated || reduced) { render(1); return; }
-      const t0 = performance.now();
-      const dur = 2600;
-      const tick = (now: number) => {
-        const p = Math.min(1, (now - t0) / dur);
-        render(1 - Math.pow(1 - p, 3));               // ease-out cubic
-        if (p < 1) raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-    }, { threshold: 0.35 });
-
+      visible = e.isIntersecting;
+      if (visible) resume();
+      else { stopTick?.(); stopTick = undefined; }
+    }, { threshold: 0.15 });
+    const resize = new ResizeObserver(() => render(progress));
+    resize.observe(cv);
+    motion.addEventListener("change", resume);
+    render(animated && !motion.matches ? 0 : 1);
     io.observe(cv);
-    return () => { io.disconnect(); cancelAnimationFrame(raf); };
+    return () => {
+      io.disconnect();
+      resize.disconnect();
+      motion.removeEventListener("change", resume);
+      stopTick?.();
+    };
   }, [draw, animated]);
 
   return <canvas ref={ref} className="model-ledger__canvas" aria-hidden />;
@@ -552,6 +575,17 @@ const ENTRIES = [
     draw: drawOpus55,
     animated: true,
     featured: true,
+  },
+  {
+    id: "astra-63",
+    name: "GPT-6.3 Astra",
+    org: "OpenAI · via Lovable",
+    note: "The Split Zenith — a titanium star, architectural lettering, and an illuminated optical fracture. Signature designed by GPT-6.3 Astra.",
+    stamp: "2026.12.15",
+    mark: "✦ the split zenith",
+    draw: drawAstra63,
+    animated: true,
+    featured: true,
     latest: true,
   },
 ] as const;
@@ -570,7 +604,8 @@ export default function ModelSignatures() {
         {ENTRIES.map((e) => (
           <article
             key={e.id}
-            className={`model-ledger__row${"featured" in e && e.featured ? " model-ledger__row--featured" : ""}${"latest" in e && e.latest ? " model-ledger__row--latest" : ""}`}
+            data-signature={e.id}
+            className={`model-ledger__row${"featured" in e && e.featured ? " model-ledger__row--featured" : ""}${"latest" in e && e.latest ? " model-ledger__row--latest" : ""}${e.id === "astra-63" ? " model-ledger__row--astra" : ""}`}
           >
             <div className="model-ledger__sig">
               <SigCanvas draw={e.draw} animated={e.animated} />

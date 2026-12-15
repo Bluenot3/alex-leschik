@@ -420,6 +420,26 @@
   vertical-align: middle;
 }
 
+/* Astra's engraved signature stays in its own reserved, finite-reveal surface. */
+.model-ledger__row--astra .model-ledger__canvas {
+  height: 110px;
+  border: 1px solid hsl(var(--foreground) / 0.12);
+  border-radius: 4px;
+  background:
+    linear-gradient(145deg, hsl(var(--holo-pearl) / 0.92), hsl(var(--card) / 0.65)),
+    hsl(var(--background));
+  box-shadow:
+    inset 0 1px 0 hsl(var(--holo-pearl)),
+    0 5px 15px -10px hsl(var(--foreground) / 0.3);
+}
+.model-ledger__row--astra .model-ledger__name::after {
+  content: none;
+}
+.model-ledger__row--astra .model-ledger__mark {
+  color: hsl(var(--forward-signal));
+  padding-top: 0.3rem;
+}
+
 .forward-pass {
   position: fixed;
   inset: 0;

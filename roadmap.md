@@ -21,3 +21,8 @@
 - [x] Saved copy + backend reader for public GitHub activity.
 - [x] Hologram component placed before the Work section.
 - [x] Tests and desktop/phone checks.
+
+# GPT-6.3 Astra signature
+- [x] Verify the requested model is available.
+- [x] Obtain Astra’s own signature design and integrate it without removing existing marks.
+- [x] Verify desktop, phone, reduced motion, and scrolling.
