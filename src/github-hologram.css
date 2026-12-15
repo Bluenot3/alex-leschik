@@ -1,0 +1,222 @@
+/* GitHub activity hologram — self-contained; colours from the --holo-* tokens. */
+.gh-holo {
+  position: relative;
+  width: 100%;
+  padding: clamp(2.5rem, 6vw, 5rem) clamp(1rem, 4vw, 3rem);
+}
+
+.gh-holo__slab {
+  position: relative;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(1.1rem, 2.4vw, 1.9rem) clamp(1rem, 2.6vw, 2rem) clamp(0.9rem, 2vw, 1.4rem);
+  border-radius: 22px;
+  color: hsl(var(--holo-ink));
+  background:
+    radial-gradient(120% 90% at 50% 108%, hsl(var(--holo-green) / 0.2), transparent 58%),
+    radial-gradient(70% 60% at 12% -10%, hsl(var(--holo-green-glow) / 0.08), transparent 60%),
+    linear-gradient(180deg, hsl(var(--holo-slab) / 0.97), hsl(var(--holo-slab)));
+  border: 1px solid hsl(var(--holo-green-glow) / 0.2);
+  box-shadow:
+    inset 0 1px 0 hsl(var(--holo-ink) / 0.09),
+    inset 0 0 0 1px hsl(var(--holo-slab)),
+    inset 0 -40px 80px -50px hsl(var(--holo-green-glow) / 0.28),
+    0 1px 2px hsl(var(--foreground) / 0.2),
+    0 30px 60px -28px hsl(var(--foreground) / 0.5),
+    0 60px 120px -60px hsl(var(--holo-green) / 0.4);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Fine scanlines and a top sheen: the glass the projection sits in. */
+.gh-holo__slab::before,
+.gh-holo__slab::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.gh-holo__slab::before {
+  background: repeating-linear-gradient(180deg, hsl(var(--holo-ink) / 0.028) 0 1px, transparent 1px 4px);
+  mask-image: linear-gradient(180deg, transparent, #000 30%, #000 80%, transparent);
+}
+.gh-holo__slab::after {
+  background: linear-gradient(115deg, hsl(var(--holo-ink) / 0.07), transparent 28%);
+}
+.gh-holo__slab > * { position: relative; z-index: 1; }
+
+.gh-holo__corner {
+  position: absolute !important;
+  width: 18px;
+  height: 18px;
+  border: 1px solid hsl(var(--holo-green-glow) / 0.55);
+  pointer-events: none;
+}
+.gh-holo__corner--tl { top: 10px; left: 10px; border-right: 0; border-bottom: 0; border-top-left-radius: 12px; }
+.gh-holo__corner--br { right: 10px; bottom: 10px; border-left: 0; border-top: 0; border-bottom-right-radius: 12px; }
+
+.gh-holo__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem 2.5rem;
+  flex-wrap: wrap;
+}
+
+.gh-holo__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.35rem;
+  font: 500 0.68rem/1 "DM Mono", ui-monospace, monospace;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: hsl(var(--holo-green-glow) / 0.9);
+}
+.gh-holo__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: hsl(var(--holo-green-glow));
+  box-shadow: 0 0 10px 2px hsl(var(--holo-green-glow) / 0.7);
+  animation: gh-holo-dot 2.6s ease-in-out infinite;
+}
+@keyframes gh-holo-dot { 50% { opacity: 0.35; } }
+
+.gh-holo__total {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.gh-holo__num {
+  font-family: "Bebas Neue", Inter, sans-serif;
+  font-size: clamp(2.6rem, 6vw, 4.2rem);
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+  color: hsl(var(--holo-ink));
+  text-shadow: 0 0 28px hsl(var(--holo-green-glow) / 0.45);
+  font-variant-numeric: tabular-nums;
+}
+.gh-holo__total-label {
+  font-size: 0.82rem;
+  color: hsl(var(--holo-ink) / 0.62);
+}
+
+.gh-holo__stats {
+  display: flex;
+  gap: clamp(1.1rem, 3vw, 2.4rem);
+  margin: 0;
+}
+.gh-holo__stats div { min-width: 0; }
+.gh-holo__stats dt {
+  font: 500 0.62rem/1 "DM Mono", ui-monospace, monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: hsl(var(--holo-ink) / 0.45);
+  margin-bottom: 0.45rem;
+}
+.gh-holo__stats dd {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: hsl(var(--holo-ink) / 0.92);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gh-holo__stage {
+  position: relative;
+  height: clamp(250px, 31vw, 380px);
+  margin: 0.4rem -0.4rem 0;
+  touch-action: pan-y;
+}
+.gh-holo__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gh-holo__tip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 14px));
+  display: grid;
+  gap: 2px;
+  padding: 0.45rem 0.65rem;
+  border-radius: 9px;
+  background: hsl(var(--holo-slab) / 0.92);
+  border: 1px solid hsl(var(--holo-green-glow) / 0.38);
+  box-shadow: 0 10px 28px -10px hsl(var(--holo-green) / 0.6);
+  font-size: 0.72rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+}
+.gh-holo__tip strong { font-weight: 600; color: hsl(var(--holo-ink)); }
+.gh-holo__tip span { color: hsl(var(--holo-ink) / 0.6); }
+
+.gh-holo__note {
+  position: absolute;
+  inset: auto 0 2.6rem;
+  margin: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: hsl(var(--holo-ink) / 0.6);
+}
+
+.gh-holo__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-top: 0.5rem;
+}
+.gh-holo__legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.7rem;
+  color: hsl(var(--holo-ink) / 0.5);
+}
+.gh-holo__legend span:first-child { margin-right: 4px; }
+.gh-holo__legend span:last-child { margin-left: 4px; }
+.gh-holo__legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: hsl(var(--holo-green-glow));
+}
+.gh-holo__legend i.is-max { box-shadow: 0 0 10px 1px hsl(var(--holo-green-glow) / 0.8); }
+
+.gh-holo__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0 0.2rem;
+  font: 500 0.74rem/1 "DM Mono", ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  color: hsl(var(--holo-ink) / 0.78);
+  text-decoration: none;
+  border-radius: 6px;
+  transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+.gh-holo__link:hover { color: hsl(var(--holo-green-glow)); text-shadow: 0 0 14px hsl(var(--holo-green-glow) / 0.6); }
+.gh-holo__link:focus-visible { outline: 2px solid hsl(var(--holo-green-glow)); outline-offset: 3px; }
+.gh-holo__link svg { transition: transform 0.2s ease; }
+.gh-holo__link:hover svg { transform: translate(2px, -2px); }
+
+@media (max-width: 719px) {
+  .gh-holo__slab { border-radius: 18px; }
+  .gh-holo__stats { width: 100%; justify-content: space-between; }
+  .gh-holo__stage { height: 250px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gh-holo__dot { animation: none; }
+  .gh-holo__link, .gh-holo__link svg { transition: none; }
+}

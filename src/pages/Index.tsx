@@ -42,6 +42,7 @@ const loadImageVortex = () => import("@/components/ImageVortex");
 const loadGalleryShowcase = () => import("@/components/GalleryShowcase");
 const loadProjectSpotlight = () => import("@/components/ProjectSpotlight");
 const loadSignalConstellation = () => import("@/components/SignalConstellation");
+const loadGithubHologram = () => import("@/components/GithubHologram");
 const loadImageTheater = () => import("@/components/ImageTheater");
 const loadArsenalShowcase = () => import("@/components/ArsenalShowcase");
 const loadZenGenGallery = () => import("@/components/ZenGenGallery");
@@ -53,6 +54,7 @@ const loadTreasuryField = () =>
     return { default: () => null };
   });
 
+const GithubHologram = lazy(loadGithubHologram);
 const GlassCube = lazy(loadGlassCube);
 const GlassOrbit = lazy(loadGlassOrbit);
 const CubeRain = lazy(loadCubeRain);
@@ -234,6 +236,11 @@ const PageBody = memo(function PageBody({ editMode, scrollToSection, onContact }
           <SignalConstellation onExploreWork={() => scrollToSection(3)} />
         </Artifact>
       </section>
+
+      {/* A year of GitHub activity, one glowing cube per day */}
+      <Artifact className="relative z-[1]" minHeight={600} lead="far" prefetch={loadGithubHologram} label="activity hologram offline">
+        <GithubHologram />
+      </Artifact>
 
       <CrypticDivider lines={5} label="// the third degree" />
 

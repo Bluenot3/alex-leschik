@@ -18,17 +18,18 @@ export type Database = {
         Row: {
           day_key: string
           generated_at: string
-          puzzle: Json
+          puzzle: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           day_key: string
           generated_at?: string
-          puzzle: Json
+          puzzle: NonNullable<Json>
         }
         Update: {
           day_key?: string
           generated_at?: string
-          puzzle?: Json
+          puzzle?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -45,6 +46,7 @@ export type Database = {
           title: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           code_content?: string | null
           code_language?: string | null
@@ -77,16 +79,17 @@ export type Database = {
           day_key: string
           email_captured: boolean
           id: string
-          picks: Json
+          picks: NonNullable<Json>
           player_hash: string | null
           score: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day_key: string
           email_captured?: boolean
           id?: string
-          picks?: Json
+          picks?: NonNullable<Json>
           player_hash?: string | null
           score: number
         }
@@ -95,9 +98,31 @@ export type Database = {
           day_key?: string
           email_captured?: boolean
           id?: string
-          picks?: Json
+          picks?: NonNullable<Json>
           player_hash?: string | null
           score?: number
+        }
+        Relationships: []
+      }
+      github_activity_cache: {
+        Row: {
+          days: NonNullable<Json>
+          fetched_at: string
+          login: string
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          days?: NonNullable<Json>
+          fetched_at?: string
+          login: string
+          total?: number
+        }
+        Update: {
+          days?: NonNullable<Json>
+          fetched_at?: string
+          login?: string
+          total?: number
         }
         Relationships: []
       }
@@ -115,6 +140,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           budget_range?: string | null
           company?: string | null
@@ -149,6 +175,7 @@ export type Database = {
           email: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -170,6 +197,7 @@ export type Database = {
           media_type: string
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           face_index: number
@@ -194,6 +222,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: string
@@ -211,7 +240,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

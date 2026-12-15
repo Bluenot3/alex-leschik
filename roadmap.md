@@ -17,3 +17,7 @@
 - [x] Set the plate in one cobalt-to-cyan laser hue (no rainbow) with parallax depth, a specular sweep and a HUD frame that locks on as the light lands.
 - [x] Turn a reel of verified credentials under the plate (decoded in the page's mono, held on hover, resting after two passes), tucked into the same footprint.
 - [x] Verify phone-to-desktop layouts, reduced motion, the static page, scrolling, and the link.
+# GitHub activity hologram
+- [x] Saved copy + backend reader for public GitHub activity.
+- [x] Hologram component placed before the Work section.
+- [x] Tests and desktop/phone checks.
