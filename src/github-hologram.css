@@ -70,6 +70,64 @@
   flex-wrap: wrap;
 }
 
+/* A minted carbon coin, with real shallow depth and a pearl inlay. */
+.gh-holo__identity { display: flex; align-items: center; gap: 1rem; }
+.gh-holo__coin-space {
+  position: relative;
+  display: block;
+  width: 82px;
+  height: 92px;
+  flex: 0 0 82px;
+  perspective: 450px;
+  pointer-events: none;
+}
+.gh-holo__coin-shadow {
+  position: absolute;
+  width: 66px;
+  height: 12px;
+  left: 8px;
+  bottom: 1px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, hsl(var(--holo-pearl-cool) / 0.2), hsl(var(--holo-slab) / 0.6) 42%, transparent 72%);
+}
+.gh-holo__coin {
+  display: block;
+  position: absolute;
+  top: 9px;
+  left: 5px;
+  width: 72px;
+  height: 72px;
+  transform-style: preserve-3d;
+  transform: translateY(-4px) rotateX(10deg) rotateY(-19deg) rotateZ(-7deg);
+}
+.gh-holo__coin-edge, .gh-holo__coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid hsl(var(--holo-pearl-cool) / 0.42);
+  background: conic-gradient(from 25deg, hsl(var(--holo-carbon-hi)), hsl(var(--holo-pearl) / 0.75), hsl(var(--holo-carbon)) 28%, hsl(var(--holo-slab)) 50%, hsl(var(--holo-pearl-warm) / 0.65) 75%, hsl(var(--holo-carbon-hi)));
+}
+.gh-holo__coin-face {
+  transform: translateZ(8px);
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 28% 15%, hsl(var(--holo-pearl) / 0.15), transparent 58%),
+    repeating-linear-gradient(128deg, hsl(var(--holo-carbon-hi) / 0.35) 0 1px, transparent 1px 4px),
+    hsl(var(--holo-slab));
+  box-shadow: inset 0 0 0 3px hsl(var(--holo-carbon)), inset 0 0 0 4px hsl(var(--holo-pearl) / 0.2), 0 0 14px hsl(var(--holo-pearl-cool) / 0.1);
+}
+.gh-holo__coin-mark {
+  width: 57px;
+  height: 57px;
+  overflow: visible;
+  filter: drop-shadow(0 0 1px hsl(var(--holo-pearl))) drop-shadow(0 0 5px hsl(var(--holo-pearl-cool) / 0.4));
+}
+.gh-holo__pearl-white { stop-color: hsl(var(--holo-pearl)); }
+.gh-holo__pearl-cool { stop-color: hsl(var(--holo-pearl-cool)); }
+.gh-holo__pearl-warm { stop-color: hsl(var(--holo-pearl-warm)); }
+.gh-holo__pearl-violet { stop-color: hsl(var(--holo-pearl-violet)); }
+
 .gh-holo__tag {
   display: inline-flex;
   align-items: center;
@@ -221,6 +279,11 @@
 .gh-holo__link:hover svg { transform: translate(2px, -2px); }
 
 @media (max-width: 719px) {
+  .gh-holo__identity { gap: 0.6rem; }
+  .gh-holo__coin-space { width: 66px; flex-basis: 66px; height: 80px; }
+  .gh-holo__coin { width: 60px; height: 60px; left: 2px; }
+  .gh-holo__coin-mark { width: 47px; height: 47px; }
+  .gh-holo__coin-shadow { width: 54px; left: 5px; }
   .gh-holo__slab { border-radius: 18px; }
   .gh-holo__stats { width: 100%; justify-content: space-between; }
   .gh-holo__stage { height: 230px; }

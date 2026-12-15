@@ -56,6 +56,10 @@
     --holo-carbon: 220 7% 13%;
     --holo-carbon-hi: 218 6% 21%;
     --holo-ink: 150 24% 90%;
+    --holo-pearl: 210 30% 97%;
+    --holo-pearl-cool: 195 46% 83%;
+    --holo-pearl-warm: 32 38% 87%;
+    --holo-pearl-violet: 252 31% 84%;
     --card-border-accent: rgba(255, 255, 255, 0.8);
     --hairline: 0.5px;
     --ui-inset: 2rem;
